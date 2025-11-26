@@ -3,6 +3,7 @@
   "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/util/iote/exceptions/src",
   "projectType": "library",
+  "tags": [],
   "targets": {
     "lint": {
       "executor": "@nrwl/linter:eslint",
@@ -30,6 +31,5 @@
         "assets": ["libs/util/iote/exceptions/*.md"]
       }
     }
-  },
-  "tags": []
+  }
 }

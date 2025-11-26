@@ -1,8 +1,10 @@
 {
   "name": "util-iote-ui-workflows",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/util/iote/ui-workflows/src",
   "prefix": "italanta-apps",
+  "tags": [],
   "targets": {
     "build": {
       "executor": "@nrwl/angular:package",
@@ -37,6 +39,5 @@
         ]
       }
     }
-  },
-  "tags": []
+  }
 }

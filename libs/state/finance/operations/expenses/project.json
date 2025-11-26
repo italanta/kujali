@@ -1,12 +1,16 @@
 {
   "name": "state-finance-operations-expenses",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/state/finance/operations/expenses/src",
   "prefix": "app",
+  "tags": [],
   "targets": {
     "test": {
       "executor": "@nrwl/jest:jest",
-      "outputs": ["coverage/libs/state/finance/operations/expenses"],
+      "outputs": [
+        "{workspaceRoot}/coverage/libs/state/finance/operations/expenses"
+      ],
       "options": {
         "jestConfig": "libs/state/finance/operations/expenses/jest.config.ts",
         "passWithNoTests": true
@@ -21,6 +25,5 @@
         ]
       }
     }
-  },
-  "tags": []
+  }
 }

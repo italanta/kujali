@@ -1,12 +1,16 @@
 {
   "name": "model-finance-operations-expenses",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/model/finance/operations/expenses/src",
   "prefix": "app",
+  "tags": [],
   "targets": {
     "test": {
       "executor": "@nrwl/jest:jest",
-      "outputs": ["coverage/libs/model/finance/operations/expenses"],
+      "outputs": [
+        "{workspaceRoot}/coverage/libs/model/finance/operations/expenses"
+      ],
       "options": {
         "jestConfig": "libs/model/finance/operations/expenses/jest.config.ts",
         "passWithNoTests": true
@@ -21,6 +25,5 @@
         ]
       }
     }
-  },
-  "tags": []
+  }
 }

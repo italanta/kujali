@@ -1,8 +1,10 @@
 {
   "name": "@app/elements/base/authorisation",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/elements/base/authorisation/src",
   "prefix": "app",
+  "tags": [],
   "targets": {
     "test": {
       "executor": "@nrwl/jest:jest",
@@ -21,6 +23,5 @@
         ]
       }
     }
-  },
-  "tags": []
+  }
 }

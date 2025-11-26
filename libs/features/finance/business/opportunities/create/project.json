@@ -4,6 +4,7 @@
   "projectType": "library",
   "sourceRoot": "libs/features/finance/business/opportunities/create/src",
   "prefix": "app",
+  "tags": [],
   "targets": {
     "test": {
       "executor": "@nrwl/jest:jest",
@@ -23,6 +24,5 @@
         ]
       }
     }
-  },
-  "tags": []
+  }
 }

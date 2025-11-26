@@ -1,8 +1,10 @@
 {
   "name": "util-ngfi-infinite-scroll",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/util/ngfi/infinite-scroll/src",
   "prefix": "ngfi",
+  "tags": [],
   "targets": {
     "build": {
       "executor": "@nrwl/angular:package",
@@ -37,6 +39,5 @@
         ]
       }
     }
-  },
-  "tags": []
+  }
 }

@@ -1,8 +1,10 @@
 {
   "name": "@app/state/finance/budgetting/rendering",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/state/finance/budgetting/rendering/src",
   "prefix": "app",
+  "tags": [],
   "targets": {
     "test": {
       "executor": "@nrwl/jest:jest",
@@ -23,6 +25,5 @@
         ]
       }
     }
-  },
-  "tags": []
+  }
 }

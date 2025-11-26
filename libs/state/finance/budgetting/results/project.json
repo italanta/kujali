@@ -3,6 +3,7 @@
   "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/state/finance/budgetting/results/src",
   "projectType": "library",
+  "tags": [],
   "targets": {
     "lint": {
       "executor": "@nrwl/linter:eslint",
@@ -21,6 +22,5 @@
         "passWithNoTests": true
       }
     }
-  },
-  "tags": []
+  }
 }
