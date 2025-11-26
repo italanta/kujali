@@ -1,4 +1,3 @@
-
 # Kujali Finance Apllication
 
 Introducing our financial budgeting application, the ultimate tool for managing your money and reaching your financial goals.
@@ -7,16 +6,16 @@ Our user-friendly interface makes it easy to track your income and expenses, set
 
 With our budgeting application, you'll be able to:
 
-```Track your income and expenses in real-time
+```Track
 1. Set budgets and monitor your spending
 2. Create customized budgeting categories
 3. Set savings goals and track your progress
 4. Get alerts for overspending or when you're close to reaching your budget.
 ```
+
 Our app also provides detailed reports and charts that give you a clear picture of your financial situation, including your net worth, cash flow, and spending by category. Plus, data can be export in CSV format for record keeping.
 
 Whether you're looking to pay off debt, save for a down payment on a house, or just need to budget more effectively, our budgeting application is here to help you take control of your finances. Try it out today and see the difference it can make in your financial life!
-
 
 ## Tech Stack
 
@@ -25,24 +24,15 @@ Our application is built using Angular, a popular JavaScript framework for build
 Here is a brief overview of how the application is structured:
 
 - Components: The building blocks of the application, responsible for displaying the UI and handling user interactions. Each component has its own template, styles, and logic, and can be nested inside other components.
-
 - Services: Classes that handle the business logic of the application, such as accessing an API or manipulating data. Services can be injected into components to share functionality across the application.
-
 - Routes: Define the different URLs of the application and which component should be displayed for each route.
-
 - Modules: Group related components, services, and routes together. Each module has its own set of imports, declarations, and exports, which define what should be available to other modules in the application.
-
 - TypeScript: The application uses TypeScript, a superset of JavaScript that adds optional static typing, classes, interfaces and other features. That makes the development more robust and reliable.
-
 - Interfaces: are used to define the types of the variables and objects in the application.
-
 - Decorators: are used to add metadata to classes, methods, and properties, which can be used by Angular to configure the application.
-
 - Observables: We use the RxJS library to handle asynchronous data streams, such as HTTP requests and user input. Components can subscribe to observables to receive updates and trigger changes in the UI.
 
-
 Overall, The application is built with a modular structure, that makes it easy to understand, maintain, and scale. The use of TypeScript and Angular makes it robust and reliable. The application implements best practices for web development, such as separating concerns and using dependency injection, to make the code more maintainable.
-
 
 ## Getting Started
 
@@ -66,7 +56,8 @@ Setting up a Firebase project is a simple process that can be completed in a few
 6. Click on the "Create project" button to create the project.
 ```
 
-Once the project is created, you will be taken to the dashboard. From here you can add different features to your project, such as 
+Once the project is created, you will be taken to the dashboard. From here you can add different features to your project, such as
+
 ```
 Authentication, Cloud Firestore, Realtime Database, and more.
 ```
@@ -74,7 +65,6 @@ Authentication, Cloud Firestore, Realtime Database, and more.
 To add a new feature, click on the hamburger icon on the top left corner of the page and select the feature you want to add.
 
 Follow the instructions on the screen to set up the feature.
-
 
 You can also access the project settings, by clicking on the settings icon on the top left corner of the project dashboard, you will access the settings to add collaborators, and configure the project.
 
@@ -84,7 +74,6 @@ That's it! You now have a Firebase project set up and ready to use. Keep in mind
 
 To run this project, you will need to add the following environment variables to your environment files (in the Installation step)
 This config variables can be found by following the steps below.
-
 
 `apiKey`: `YOUR_FIREBASE_API-KEY`
 
@@ -134,6 +123,7 @@ Adding a web application to a Firebase project is a simple process that can be c
 ```
 
 ### Setup project environments
+
 Open the project with your prefered IDE (VS Code, Sublime, e.t.c)
 
 You need to add the environment config to your app to connect to firebase, follow the steps below:
@@ -196,27 +186,24 @@ Your app is now almost ready to connect to firebase.
 
 ### Install dependencies
 
-You will need a version of node ^14.20.1 to install project dependencies using npm 
+You will need a version of node ^14.20.1 to install project dependencies using npm
 
+### Install node on your pc
 
-### Install node on your pc 
 #### For Mac Computers
 
 - Open the Terminal application on your Macbook.
-
 - Install nvm by running the following command:
 
 ```bash
   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.38.0/install.sh | bash
 ```
 
-
 #### For Windows Computers
 
 - Go to the link here -> https://github.com/coreybutler/nvm-windows/releases
 - Find the latest release of nvm-windows and download the nvm-setup.exe file on the assets section
 - Once donwload is completed, click the setup file and follow instructions to install.
-
 
 #### For Windows and Mac Computers
 
@@ -262,7 +249,6 @@ Install the CLI using the `npm` package manager:
   npm install -g @angular/cli
 ```
 
-
 Invoke the tool on the command line through the `ng` executable. Online help is available on the command line. Enter the following to list commands or options for a given command (such as generate) with a short description.
 
 ```bash
@@ -289,7 +275,6 @@ After installing the CLI, you must authenticate. Then you can confirm authentica
 
 Log into Firebase using your Google account by running the following command:
 
-
 ```bash
   firebase login
 ```
@@ -308,42 +293,41 @@ Set up the Emulator Suite. This command starts a configuration wizard that lets 
 
 Read the instructions on the emulator wizard carefully and install all the emulators
 
-
 ### Install Docker (For Windows and Mac)
 
 Install Docker on your machine by visiting the official website at -> https://www.docker.com/ and downloading the installer for your operating system.
 
-
-Once download is complete follow the steps below to setup docker: 
-
+Once download is complete follow the steps below to setup docker:
 
 - Run the installer and follow the instructions to complete the installation process. This may include accepting the terms and conditions, specifying the installation location, and configuring any necessary settings.
-
 - Once the installation is complete, open a terminal or command prompt and run the command below to verify that Docker has been installed and is running correctly.
+
 ```bash
   docker -v
 ```
 
 - To use Docker, you need to have an account on Docker hub. If you don't have one, create an account on -> https://hub.docker.com
-
 - Run the command below and provide your credentials that you used to create an account on Docker hub.
 
 ```bash
   docker login
 ```
 
-- You are now ready to use Docker on your machine. 
-
+- You are now ready to use Docker on your machine.
 - You can use the command below to download images from the Docker Hub.
+
 ```bash
   docker pull [image url / name]
 ```
 
 - You can use the command below to run the images in containers.
+
 ```bash
   docker run
 ```
+
 #### Start a mysql server instance on Docker
+
 ```bash
   $ docker run --name some-mysql -e MYSQL_ROOT_PASSWORD=my-secret-pw -d mysql
 ```
@@ -375,6 +359,7 @@ To stop the container run:
 ```
 
 ### Install project dependencies using npm
+
 #### Go to the project directory
 
 ```bash
@@ -415,22 +400,28 @@ Follow the steps below to start contributing on the project via pull requests:
 ```
 Create a new branch for your changes by running
 ```
+
 ```bash
   git checkout -b [branch name]
 ```
+
 ```
 Make the desired changes to the code on your local machine.
 Commit the changes to your local repository by running 
 ```
+
 ```bash
   git commit -am '[commit message]
 ```
+
 ```
 Push the changes to your forked repository on Github by running
 ```
+
 ```bash
   git push origin [branch name]
 ```
+
 ```
 Go to the kujali repository and create a new pull request by clicking on the "New pull request" button.
 Select the branch that contains your changes and compare it with the main branch of the original repository.
@@ -442,19 +433,19 @@ Submit the pull request.
 
 It is always a good practice to check the open source project's contributing guide before making any changes.
 
-It is also recommended to keep your fork updated with the original repository by syncing your fork. 
-You can do this by adding the original repository as a remote: 
+It is also recommended to keep your fork updated with the original repository by syncing your fork.
+You can do this by adding the original repository as a remote:
 
 ```bash
   git remote add upstream [URL of original repository]
 ```
-then fetch the changes and merge them with your local branch : 
+
+then fetch the changes and merge them with your local branch :
 
 ```bash
   git fetch upstream
   git merge upstream/main
 ```
-
 
 Also it is good to communicate with the maintainers or other contributors, you can do this by opening an issue or leaving a comment on the pull request you created.
 
