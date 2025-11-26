@@ -40,21 +40,12 @@ export class BudgetTableComponent {
   ) { }
 
   ngOnInit(): void {
-    // react to the incoming signal and update table data
-    effect(() => {
-      const value = this.budgets ? this.budgets() : null;
-      if (value) {
-        this.overviewBudgets = value.overview || [];
-        this.dataSource.data = value.budgets || [];
-      }
-    });
-  }
 
-  /** 
- * Checks whether the user has access to a certain feature.
- * 
- * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
- */
+    this._sbS.sink = this.budgets$.pipe(tap((o) => {
+      this.overviewBudgets = o.overview;
+      this.dataSource.data = o.budgets;
+    })).subscribe();
+ }
   access(requested:any) 
   {  
     switch (requested) {
