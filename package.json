@@ -51,7 +51,6 @@
     "fs-extra": "^11.1.0",
     "html2pdf.js": "^0.10.1",
     "lodash": "^4.17.21",
-    "mat-select-filter": "^2.4.1",
     "moment": "^2.29.4",
     "moment-timezone": "^0.5.41",
     "nanoid": "^4.0.2",
