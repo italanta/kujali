@@ -1,7 +1,6 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
-import { of } from 'rxjs';
 
 @Component({
   selector: 'app-child-budgets-modal',
@@ -10,9 +9,10 @@ import { of } from 'rxjs';
 })
 export class ChildBudgetsModalComponent {
 
-  allBudgets$: any;
+  allBudgets: any;
 
   constructor(@Inject(MAT_DIALOG_DATA) public budgetsData: {parent: any, children: any[]}) {
-    this.allBudgets$ = of(budgetsData);
+    // Use a signal for the template to consume
+    this.allBudgets = signal(budgetsData);
   }
 }

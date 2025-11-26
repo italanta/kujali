@@ -1,12 +1,11 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, effect, Signal } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { Router } from '@angular/router';
 
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
+// removed RxJS subscription usage; component now reacts to Signals
 
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
 
@@ -22,9 +21,7 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
 
 export class BudgetTableComponent {
 
-  private _sbS = new SubSink();
-
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  @Input() budgets: Signal<{overview: BudgetRecord[], budgets: any[]}>;
   @Input() canPromote = false;
 
   @Output() doPromote: EventEmitter<void> = new EventEmitter();
@@ -43,10 +40,14 @@ export class BudgetTableComponent {
   ) { }
 
   ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
+    // react to the incoming signal and update table data
+    effect(() => {
+      const value = this.budgets ? this.budgets() : null;
+      if (value) {
+        this.overviewBudgets = value.overview || [];
+        this.dataSource.data = value.budgets || [];
+      }
+    });
   }
 
   /** 
