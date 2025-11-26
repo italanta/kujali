@@ -1,5 +1,5 @@
-import { Component, EventEmitter, Input, Output, ViewChild, inject, signal, effect } from '@angular/core';
-import { MatTable, MatTableDataSource } from '@angular/material/table';
+import { Component, EventEmitter, Input, Output, ViewChild, inject, signal, effect, ChangeDetectionStrategy } from '@angular/core';
+import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
@@ -15,6 +15,7 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
   selector: 'app-budget-table',
   templateUrl: './budget-table.component.html',
   styleUrls: ['./budget-table.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetTableComponent {
 
@@ -35,10 +36,11 @@ export class BudgetTableComponent {
   private _dialog = inject(MatDialog);
 
   ngOnInit(): void {
-    // reactively update dataSource and overviewBudgets whenever budgets signal changes
+    // Update dataSource and overviewBudgets reactively from the signal.
     effect(() => {
       const value = this.budgets();
       this.overviewBudgets = value.overview;
+      // update MatTableDataSource data
       this.dataSource.data = value.budgets;
     });
   }

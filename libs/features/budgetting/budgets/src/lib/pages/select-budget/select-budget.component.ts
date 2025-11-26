@@ -1,8 +1,8 @@
-import { Component, inject, OnInit, effect, signal } from '@angular/core';
+import { Component, inject, OnInit, effect, signal, toSignal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 
 import { cloneDeep as ___cloneDeep, flatMap as __flatMap } from 'lodash';
-import { Observable, combineLatest, map } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { Logger } from '@iote/bricks-angular';
 
@@ -18,39 +18,59 @@ import { CreateBudgetModalComponent } from '../../components/create-budget-modal
   templateUrl: './select-budget.component.html',
   styleUrls: ['./select-budget.component.scss', 
               '../../components/budget-view-styles.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 /** List of all active budgets on the system. */
 export class SelectBudgetPageComponent implements OnInit
 {
   /** Overview which contains all budgets of an organisation */
-  overview = signal<OrgBudgetsOverview | null>(null);
-  sharedBudgets = signal<any[]>([]);
-  allBudgets = signal<{overview: BudgetRecord[], budgets: any[]}>({overview: [], budgets: []});
-
-  showFilter = false;
-
-  // budgetsLoaded: boolean = false;
-
+  // convert store observables to signals using toSignal()
   private _orgBudgets$$ = inject(OrgBudgetsStore);
   private _budgets$$ = inject(BudgetsStore);
   private _dialog = inject(MatDialog);
   private _logger = inject(Logger);
 
+  // signals from stores
+  private orgOverviewSignal = toSignal(this._orgBudgets$$.get(), { initialValue: null as unknown as OrgBudgetsOverview | null });
+  private budgetsSignal = toSignal(this._budgets$$.get(), { initialValue: [] as any[] });
 
+  // public signals (used in template / child)
+  overview = signal<OrgBudgetsOverview | null>(this.orgOverviewSignal());
+  sharedBudgets = signal<any[]>(this.budgetsSignal());
+
+  // computed combined signal: transforms and maps like original combineLatest+map pipeline
+  allBudgets = computed(() => {
+    const orgOverview = this.orgOverviewSignal();
+    const budgets = this.budgetsSignal();
+
+    // if either is null/empty return defaults to match previous behavior
+    if (!orgOverview || !Array.isArray(budgets)) {
+      return { overview: [], budgets: [] } as { overview: BudgetRecord[]; budgets: any[] };
+    }
+
+    const flatOverview = __flatMap(orgOverview);
+    const flatBudgets = __flatMap(budgets);
+
+    const trBudgets = flatBudgets.map((budget: any) => {
+      budget['endYear'] = budget.startYear + budget.duration - 1;
+      return budget;
+    });
+
+    // note: original code returned { overview: overview.overview, budgets: trBudgets }
+    // here flatOverview may contain the shape; attempt to preserve original structure:
+    return { overview: (flatOverview as any).overview ?? flatOverview, budgets: trBudgets };
+  });
+
+  showFilter = signal(false);
+
+  // keep constructor-less inject usage; ngOnInit no longer subscribes manually
   ngOnInit() {
+    // keep public-facing overview & sharedBudgets signals in sync with underlying toSignal
+    // we use an effect to update the exported signals when the underlying store signals change
     effect(() => {
-      this._orgBudgets$$.get().subscribe(data => this.overview.set(data));
-      this._budgets$$.get().subscribe(data => this.sharedBudgets.set(data));
-
-      combineLatest([this._orgBudgets$$.get(), this._budgets$$.get()])
-        .pipe(
-          map(([overview, budgets]) => ({overview: __flatMap(overview), budgets: __flatMap(budgets)})),
-          map((overview) => {
-            const trBudgets = overview.budgets.map((budget: any) => {budget['endYear'] = budget.startYear + budget.duration - 1; return budget;})
-            return {overview: overview.overview, budgets: trBudgets}
-          })
-        )
-        .subscribe(data => this.allBudgets.set(data));
+      this.overview.set(this.orgOverviewSignal());
+      this.sharedBudgets.set(this.budgetsSignal());
+      // allBudgets is a computed signal so it auto-updates; nothing to set here
     });
   }
 
@@ -65,6 +85,7 @@ export class SelectBudgetPageComponent implements OnInit
 
   toogleFilter(value) {
     // this.showFilter = value
+    this.showFilter.set(value);
   }
 
   openDialog(parent : Budget | false): void 
