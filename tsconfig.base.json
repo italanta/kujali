@@ -251,6 +251,9 @@
       "@app/model/finance/planning/budgets": [
         "libs/model/finance/planning/budgets/src/index.ts"
       ],
+      "@app/model/budgetting/notes": [
+        "libs/model/budgetting/notes/src/index.ts"
+      ],
       "@app/model/finance/planning/time": [
         "libs/model/finance/planning/time/src/index.ts"
       ],
