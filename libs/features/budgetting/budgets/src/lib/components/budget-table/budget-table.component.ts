@@ -49,9 +49,22 @@ export class BudgetTableComponent {
     })).subscribe();
   }
 
+  private budgetsService = inject(BudgetsService);
+readonly overview = signal(null);
+readonly sharedBudgets = signal([]);
+readonly allBudgets = signal([]);
+
+// ADD effect():
+effect(() => {
+  this.budgetsService.getOverview().subscribe(data => this.overview.set(data));
+  this.budgetsService.getSharedBudgets().subscribe(data => this.sharedBudgets.set(data));
+  this.budgetsService.getAllBudgets().subscribe(data => this.allBudgets.set(data));
+});
   /** 
  * Checks whether the user has access to a certain feature.
  * 
+ * 
+
  * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
  */
   access(requested:any) 
