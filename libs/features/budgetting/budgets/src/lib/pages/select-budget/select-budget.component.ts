@@ -1,8 +1,8 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, ViewChild, inject, signal, computed, effect, Injector } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 
 import { cloneDeep as ___cloneDeep, flatMap as __flatMap } from 'lodash';
-import { Observable, combineLatest, map, tap } from 'rxjs';
+import { Observable, combineLatest, map, tap, Subject } from 'rxjs';
 
 import { Logger } from '@iote/bricks-angular';
 
@@ -23,32 +23,36 @@ import { CreateBudgetModalComponent } from '../../components/create-budget-modal
 export class SelectBudgetPageComponent implements OnInit
 {
   /** Overview which contains all budgets of an organisation */
-  overview$!: Observable<OrgBudgetsOverview>;
-  sharedBudgets$: Observable<any[]>;
-
-  showFilter = false;
+  overview = signal<OrgBudgetsOverview | undefined>(undefined);
+  sharedBudgets = signal<any[]>([]);
 
   // budgetsLoaded: boolean = false;
 
-  allBudgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  allBudgets = signal<{overview: BudgetRecord[], budgets: any[]}>({overview: [], budgets: []});
 
-  constructor(private _orgBudgets$$: OrgBudgetsStore,
-              private _budgets$$: BudgetsStore,
-              private _dialog: MatDialog,
-              private _logger: Logger) 
-  { }
-
+    private _orgBudgets$$: OrgBudgetsStore = inject(OrgBudgetsStore);
+    private _budgets$$: BudgetsStore = inject(BudgetsStore);
+    private _dialog: MatDialog = inject(MatDialog);
+    private _logger: Logger = inject(Logger);
   ngOnInit() {
-    this.overview$ = this._orgBudgets$$.get();
-    this.sharedBudgets$ = this._budgets$$.get();
+    this._orgBudgets$$.get().subscribe(overview => this.overview.set(overview));
+    this._budgets$$.get().subscribe(budgets => this.sharedBudgets.set(budgets));
 
-    this.allBudgets$ = combineLatest([this.overview$, this._budgets$$.get()])
-                      .pipe(map(([overview, budgets]) => {return {overview: __flatMap(overview), budgets: __flatMap(budgets)}}),
-                            map((overview) => {
-                              const trBudgets = overview.budgets.map((budget: any) => {budget['endYear'] = budget.startYear + budget.duration - 1; return budget;})
-                              // this.budgetsLoaded = true;
-                              return {overview: overview.overview, budgets: trBudgets}
-                            }));
+    this.allBudgets = computed(() => {
+      const overviewData = this.overview();
+      const sharedBudgetsData = this.sharedBudgets();
+
+      if (!overviewData || !sharedBudgetsData) {
+        return { overview: [], budgets: [] };
+      }
+
+      const trBudgets = sharedBudgetsData.map((budget: any) => {
+        budget['endYear'] = budget.startYear + budget.duration - 1;
+        return budget;
+      });
+      
+      return { overview: __flatMap(overviewData), budgets: __flatMap(trBudgets) };
+    });
   }
 
   applyFilter(event: Event) {
@@ -86,7 +90,7 @@ export class SelectBudgetPageComponent implements OnInit
   }
 
   /** Activate budget -> Promote to be used in  */
-  setActive(record: BudgetRecord) 
+  setActive(record: BudgetRecord)
   {
     const toSave = ___cloneDeep(record.budget);
 
@@ -102,7 +106,6 @@ export class SelectBudgetPageComponent implements OnInit
     this._budgets$$.update(toSave)
       .subscribe(() => {
         (<any> record).updating = false;
-        this._logger.log(() => `Updated Budget with id ${toSave.id}. Set as an active budget for this org.`) 
+        this._logger.log(() => `Updated Budget with id ${toSave.id}. Set as an active budget for this org.`)
       });
-  }
-}
+  }}
