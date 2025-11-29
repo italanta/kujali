@@ -1,12 +1,16 @@
-<app-page>
-  <div class="budgets-page">
+<!-- select-budget-page.component.html -->
+<section class="select-budget-page">
+  <h2>Budgets ({{ totalBudgetsCount() }})</h2>
 
-    <p class="page-header">
-      Budget Transactions
-    </p>
+  <!-- pass signals directly to child -->
+  <app-budget-table
+    [budgets]="allBudgetsSignal"
+    [sharedBudgets]="sharedBudgetsSignal"
+    [overview]="overviewSignal">
+  </app-budget-table>
 
-    <div class="budgets">
-      <app-budgets-period-table></app-budgets-period-table>
-    </div>
+  <!-- quick fallback rendering using signals -->
+  <div *ngIf="totalBudgetsCount() === 0">
+    No budgets found.
   </div>
-</app-page>
+</section>
