@@ -1,12 +1,9 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, input, Output, ViewChild, effect, inject, signal } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { Router } from '@angular/router';
-
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
 
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
 
@@ -22,10 +19,15 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
 
 export class BudgetTableComponent {
 
-  private _sbS = new SubSink();
+  // REFACTORED: Use inject() instead of constructor injection
+  private _router$$ = inject(Router);
+  private _dialog = inject(MatDialog);
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
-  @Input() canPromote = false;
+  // REFACTORED: Use signal-based input instead of @Input() with Observable
+  budgets$ = input<{overview: BudgetRecord[], budgets: any[]}>({ overview: [], budgets: [] });
+  
+  // REFACTORED: Convert @Input to signal-based input
+  canPromote = input(false);
 
   @Output() doPromote: EventEmitter<void> = new EventEmitter();
 
@@ -36,17 +38,17 @@ export class BudgetTableComponent {
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild('sort', { static: true }) sort: MatSort;
 
-  overviewBudgets: BudgetRecord[] = [];
+  // REFACTORED: Use signal for overviewBudgets
+  overviewBudgets = signal<BudgetRecord[]>([]);
 
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
-
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
+  // REFACTORED: Use effect instead of ngOnInit subscription
+  constructor() {
+    // Effect runs automatically when budgets$ signal changes
+    effect(() => {
+      const budgetsData = this.budgets$();
+      this.overviewBudgets.set(budgetsData.overview);
+      this.dataSource.data = budgetsData.budgets;
+    });
   }
 
   /** 
@@ -54,7 +56,7 @@ export class BudgetTableComponent {
  * 
  * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
  */
-  access(requested:any) 
+  access(requested: any) 
   {  
     switch (requested) {
       case 'view':
@@ -81,7 +83,7 @@ export class BudgetTableComponent {
   }
 
   promote() {
-    if (this.canPromote)
+    if (this.canPromote())
       this.doPromote.emit();
   }
 
@@ -104,9 +106,10 @@ export class BudgetTableComponent {
     });
   }
 
-  openChildBudgetDialog(parent : Budget): void 
+  openChildBudgetDialog(parent: Budget): void 
   { 
-    let children: any = this.overviewBudgets.find((budget) => budget.budget.id === parent.id)!?.children;
+    // REFACTORED: Access signal value with ()
+    let children: any = this.overviewBudgets().find((budget) => budget.budget.id === parent.id)!?.children;
     children = children?.map((child) => child.budget)
     this._dialog.open(ChildBudgetsModalComponent, {
       height: 'fit-content',
