@@ -218,4 +218,97 @@ describe('AddNoteToBudgetHandler', () => {
     });
   });
 
+  describe('Edge Cases', () => {
+    it('should handle special characters in note content', async () => {
+      // Arrange
+      const specialContent = '!@#$%^&*()_+-=[]{}|;:,.<>?/~`';
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        specialContent,
+        'user-456'
+      );
+      mockRepository.addNote.mockResolvedValue('note-789');
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(true);
+      expect(mockRepository.addNote).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: specialContent,
+        })
+      );
+    });
+
+    it('should handle unicode characters in note content', async () => {
+      // Arrange
+      const unicodeContent = '你好世界 🌍 مرحبا';
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        unicodeContent,
+        'user-456'
+      );
+      mockRepository.addNote.mockResolvedValue('note-789');
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(true);
+      expect(mockRepository.addNote).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: unicodeContent,
+        })
+      );
+    });
+
+    it('should handle multiline note content', async () => {
+      // Arrange
+      const multilineContent = 'Line 1\nLine 2\nLine 3';
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        multilineContent,
+        'user-456'
+      );
+      mockRepository.addNote.mockResolvedValue('note-789');
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(true);
+      expect(mockRepository.addNote).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: multilineContent,
+        })
+      );
+    });
+  });
+
+  describe('Error Logging', () => {
+    it('should log errors to console', async () => {
+      // Arrange
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'Test note',
+        'user-456'
+      );
+      const error = new Error('Test error');
+      mockRepository.addNote.mockRejectedValue(error);
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
+
+      // Act
+      await handler.execute(command, mockContext);
+
+      // Assert
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        'Error adding note to budget:',
+        error
+      );
+
+      // Cleanup
+      consoleErrorSpy.mockRestore();
+    });
+  });
 });
