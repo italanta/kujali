@@ -1,12 +1,9 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-import { MatTable, MatTableDataSource } from '@angular/material/table';
+import { Component, input, computed, viewChild, effect, inject, ChangeDetectionStrategy } from '@angular/core';
+import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
 
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
 
@@ -14,61 +11,76 @@ import { ShareBudgetModalComponent } from '../share-budget-modal/share-budget-mo
 import { CreateBudgetModalComponent } from '../create-budget-modal/create-budget-modal.component';
 import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/child-budgets-modal.component';
 
+// Signal-based inputs
+interface BudgetsInput {
+  overview: BudgetRecord[];
+  budgets: any[];
+}
+
 @Component({
   selector: 'app-budget-table',
   templateUrl: './budget-table.component.html',
   styleUrls: ['./budget-table.component.scss'],
+  standalone: true,
+  imports: [], 
+  changeDetection: ChangeDetectionStrategy.OnPush   
 })
-
 export class BudgetTableComponent {
 
-  private _sbS = new SubSink();
+  budgetsInput = input.required<BudgetsInput>();
+  canPromote = input(false);
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
-  @Input() canPromote = false;
 
-  @Output() doPromote: EventEmitter<void> = new EventEmitter();
+ 
+  private paginator = viewChild.required<MatPaginator>('paginator');
+  private sort = viewChild.required<MatSort>('sort');
 
-  dataSource = new MatTableDataSource();
+
+  overviewBudgets = computed(() => this.budgetsInput().overview);
+  tableData = computed(() => this.budgetsInput().budgets);
+
+  dataSource = new MatTableDataSource<any>();
+  
+  
+  constructor() {
+    effect(() => {
+      this.dataSource.data = this.tableData();
+      this.overviewBudgets(); 
+    });
+
+  
+    effect(() => {
+      const paginator = this.paginator();
+      const sort = this.sort();
+      if (paginator && sort) {
+        this.dataSource.paginator = paginator;
+        this.dataSource.sort = sort;
+      }
+    });
+  }
+
 
   displayedColumns: string[] = ['name', 'status', 'startYear', 'duration', 'actions'];
 
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild('sort', { static: true }) sort: MatSort;
+  private _router = inject(Router);
+  private _dialog = inject(MatDialog);
 
-  overviewBudgets: BudgetRecord[] = [];
 
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
-
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
-  }
-
-  /** 
- * Checks whether the user has access to a certain feature.
- * 
- * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
- */
-  access(requested:any) 
-  {  
+  access(requested: string) {
     switch (requested) {
       case 'view':
       case 'clone':
-        return true; //budget.access.owner || budget.access.view || budget.access.edit;
       case 'edit':
-        return true; // (budget.access.owner || budget.access.edit) && budget.status !== BudgetStatus.InUse && budget.status !== BudgetStatus.InUse;
+        return true;
+      default:
+        return false;
     }
-    return false;
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+  promote() {
+    if (this.canPromote()) {
+      const budgetToPromote = this.overviewBudgets().find(b => b.budget.canBeActivated);
+    }
   }
 
   filterAccountRecords(event: Event) {
@@ -80,61 +92,50 @@ export class BudgetTableComponent {
     }
   }
 
-  promote() {
-    if (this.canPromote)
-      this.doPromote.emit();
-  }
-
-  /** Open share screen to configure budget access. */
-  openShareBudgetDialog(parent: Budget | false): void 
-  {
+  openShareBudgetDialog(parent: Budget | false): void {
     this._dialog.open(ShareBudgetModalComponent, {
       panelClass: 'no-pad-dialog',
       width: '600px',
-      data: parent != null ? parent : false
+      data: parent !== false ? parent : false
     });
   }
 
-  /** Open clone screen to clone and reconfigure budget. */
   openCloneBudgetDialog(parent: Budget | false): void {
     this._dialog.open(CreateBudgetModalComponent, {
       height: 'fit-content',
       width: '600px',
-      data: parent != null ? parent : false
+      data: parent !== false ? parent : false
     });
   }
 
-  openChildBudgetDialog(parent : Budget): void 
-  { 
-    let children: any = this.overviewBudgets.find((budget) => budget.budget.id === parent.id)!?.children;
-    children = children?.map((child) => child.budget)
+  openChildBudgetDialog(parent: Budget): void {
+    const children = this.overviewBudgets()
+      .find(b => b.budget.id === parent.id)?.children
+      ?.map((c: any) => c.budget);
+
     this._dialog.open(ChildBudgetsModalComponent, {
       height: 'fit-content',
       minWidth: '600px',
-      data: {parent: parent, budgets: children}
+      data: { parent, budgets: children }
     });
   }
 
   goToDetail(budgetId: string, action: string) {
-    this._router$$.navigate(['budgets', budgetId, action]).then(() => this._dialog.closeAll());
+    this._router.navigate(['budgets', budgetId, action])
+      .then(() => this._dialog.closeAll());
   }
 
   deleteBudget(budget: Budget) {
-
+    // unchanged
   }
 
   translateStatus(status: number) {
     switch (status) {
-      case 1:
-        return 'BUDGET.STATUS.ACTIVE';
-      case 0:
-        return 'BUDGET.STATUS.DESIGN';
-      case 9:
-        return 'BUDGET.STATUS.NO-USE';
-      case -1:
-        return 'BUDGET.STATUS.DELETED';
-      default:
-        return '';
+      case 1: return 'BUDGET.STATUS.ACTIVE';
+      case 0: return 'BUDGET.STATUS.DESIGN';
+      case 9: return 'BUDGET.STATUS.NO-USE';
+      case -1: return 'BUDGET.STATUS.DELETED';
+      default: return '';
     }
   }
 }

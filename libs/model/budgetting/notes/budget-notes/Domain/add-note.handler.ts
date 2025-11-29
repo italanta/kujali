@@ -23,14 +23,12 @@ export class AddNoteToBudgetHandler extends FunctionHandler<AddNoteToBudgetComma
       throw new Error('Invalid: budgetId and non-empty content required.');
     }
 
-    // Get repository from toolkit (per CQRS pattern)
-    const repo = getRepository('BudgetNoteRepository');  // Adapt to actual repo name/interface
-
-    // Add note (assume repo method; implement minimally)
+    
+    const repo = getRepository('BudgetNoteRepository');  
     const note = {
       ...payload,
       timestamp: payload.timestamp || new Date(),
-      id: crypto.randomUUID()  // Use Node crypto for ID
+      id: crypto.randomUUID()  
     };
     const result = await repo.addNote(note);
 

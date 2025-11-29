@@ -3,8 +3,8 @@ import { Command } from '@iote/cqrs';
 export interface AddNoteToBudgetCommandPayload {
   budgetId: string;
   content: string;
-  authorId?: string;  // Optional for user tracking
-  timestamp?: Date;   // Optional, defaults to current
+  authorId?: string;  
+  timestamp?: Date;   
 }
 
 export class AddNoteToBudgetCommand extends Command<AddNoteToBudgetCommandPayload> {
