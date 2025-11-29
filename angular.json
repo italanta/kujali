@@ -21,6 +21,7 @@
     "@app/model/finance/planning/budget-lines/by-year": "libs/model/finance/planning/budget-lines-by-year",
     "@app/model/finance/planning/budgets": "libs/model/finance/planning/budgets",
     "@app/model/finance/planning/time": "libs/model/finance/planning/time",
+    "@app/model/budgetting/notes/budget-notes": "libs/model/budgetting/notes/budget-notes",
     "@app/model/organisation": "libs/model/organisation/main",
     "@app/state/finance/budgetting/budgets": "libs/state/finance/budgetting/budgets",
     "@app/state/finance/budgetting/rendering": "libs/state/finance/budgetting/rendering",
