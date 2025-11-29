@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component,inject, EventEmitter, Signal,effect, Input, Output, ViewChild } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
@@ -21,10 +21,13 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
 })
 
 export class BudgetTableComponent {
+  private _router = inject(Router);
+  private _dialog = inject(MatDialog);
 
   private _sbS = new SubSink();
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  // @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+   @Input() budgets!: Signal<{ overview: BudgetRecord[], budgets: any[] }>;
   @Input() canPromote = false;
 
   @Output() doPromote: EventEmitter<void> = new EventEmitter();
@@ -38,16 +41,21 @@ export class BudgetTableComponent {
 
   overviewBudgets: BudgetRecord[] = [];
 
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
+  constructor() {
+    effect(() => {
+      const data = this.budgets();
+      this.overviewBudgets = data.overview;
+      this.dataSource.data = data.budgets;
+    });
+   }
 
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
-  }
+  // ngOnInit(): void {
+    // this._sbS.sink = this.budgets$.pipe(tap((o) => {
+    //   this.overviewBudgets = o.overview;
+    //   this.dataSource.data = o.budgets;
+    // })).subscribe();
+
+  // }
 
   /** 
  * Checks whether the user has access to a certain feature.

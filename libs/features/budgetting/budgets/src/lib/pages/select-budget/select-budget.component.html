@@ -18,7 +18,9 @@
     </div>
 
     <div class="table-container">
-      <app-budget-table [budgets$]="allBudgets$"></app-budget-table>
+      <!-- <app-budget-table [budgets$]="allBudgets$"></app-budget-table> -->
+       <!-- Update the template to pass signals to the child component -->
+       <app-budget-table [budgets]="allBudgetsSig"></app-budget-table>
     </div>
   </div>
 </app-page>
