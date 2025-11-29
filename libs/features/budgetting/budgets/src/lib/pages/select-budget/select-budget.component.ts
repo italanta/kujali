@@ -4,8 +4,8 @@ import { Budget, BudgetRecord, OrgBudgetsOverview } from '@app/model/finance/pla
 import { BudgetsStore, OrgBudgetsStore } from '@app/state/finance/budgetting/budgets';
 import { CreateBudgetModalComponent } from '../../components/create-budget-modal/create-budget-modal.component';
 import { BudgetTableComponent } from '../../components/budget-table/budget-table.component';
-import { toSignal } from '@angular/core/rxjs';
-import _ from 'lodash';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { flatMap } from 'lodash';
 
 @Component({
   selector: 'app-select-budget-page',
@@ -31,8 +31,8 @@ export class SelectBudgetPageComponent {
 
     if (!overviewVal || !sharedVal) return { overview: [], budgets: [] };
 
-    const flatOverview = __flatMap(overviewVal);
-    const flatBudgets = __flatMap(sharedVal);
+    const flatOverview = flatMap(overviewVal);
+    const flatBudgets = flatMap(sharedVal);
 
     // Compute endYear for each budget
     flatBudgets.forEach(b => (b['endYear'] = b.startYear + b.duration - 1));
