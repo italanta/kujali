@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, signal, computed, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 
 import { cloneDeep as ___cloneDeep, flatMap as __flatMap } from 'lodash';
@@ -22,33 +23,71 @@ import { CreateBudgetModalComponent } from '../../components/create-budget-modal
 /** List of all active budgets on the system. */
 export class SelectBudgetPageComponent implements OnInit
 {
+  // REFACTORED: Use inject() instead of constructor injection
+  private _orgBudgets$$ = inject(OrgBudgetsStore);
+  private _budgets$$ = inject(BudgetsStore);
+  private _dialog = inject(MatDialog);
+  private _logger = inject(Logger);
+
+  // REFACTORED: Convert Observables to Signals using toSignal()
   /** Overview which contains all budgets of an organisation */
-  overview$!: Observable<OrgBudgetsOverview>;
-  sharedBudgets$: Observable<any[]>;
+  overview = toSignal(this._orgBudgets$$.get(), {
+    initialValue: null as OrgBudgetsOverview | null
+  });
 
-  showFilter = false;
+  sharedBudgets = toSignal(this._budgets$$.get(), {
+    initialValue: [] as any[]
+  });
 
-  // budgetsLoaded: boolean = false;
+  // REFACTORED: Convert combined observable to signal
+  allBudgets = toSignal(
+    combineLatest([this._orgBudgets$$.get(), this._budgets$$.get()])
+      .pipe(
+        map(([overview, budgets]) => {
+          return {
+            overview: __flatMap(overview), 
+            budgets: __flatMap(budgets)
+          }
+        }),
+        map((overview) => {
+          const trBudgets = overview.budgets.map((budget: any) => {
+            budget['endYear'] = budget.startYear + budget.duration - 1; 
+            return budget;
+          });
+          return {
+            overview: overview.overview, 
+            budgets: trBudgets
+          }
+        })
+      ),
+    {
+      initialValue: { overview: [], budgets: [] }
+    }
+  );
 
-  allBudgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  // REFACTORED: Convert to signal
+  showFilter = signal(false);
 
-  constructor(private _orgBudgets$$: OrgBudgetsStore,
-              private _budgets$$: BudgetsStore,
-              private _dialog: MatDialog,
-              private _logger: Logger) 
-  { }
+  // REFACTORED: Use effects instead of subscriptions
+  constructor() {
+    // Effect for logging when overview loads
+    effect(() => {
+      const overview = this.overview();
+      if (overview) {
+        this._logger.log(() => `Overview loaded with data`);
+      }
+    });
+
+    // Effect for logging when budgets change
+    effect(() => {
+      const budgets = this.allBudgets();
+      this._logger.log(() => `All budgets updated. Count: ${budgets.budgets.length}`);
+    });
+  }
 
   ngOnInit() {
-    this.overview$ = this._orgBudgets$$.get();
-    this.sharedBudgets$ = this._budgets$$.get();
-
-    this.allBudgets$ = combineLatest([this.overview$, this._budgets$$.get()])
-                      .pipe(map(([overview, budgets]) => {return {overview: __flatMap(overview), budgets: __flatMap(budgets)}}),
-                            map((overview) => {
-                              const trBudgets = overview.budgets.map((budget: any) => {budget['endYear'] = budget.startYear + budget.duration - 1; return budget;})
-                              // this.budgetsLoaded = true;
-                              return {overview: overview.overview, budgets: trBudgets}
-                            }));
+    // REFACTORED: No longer need to manually subscribe - signals handle this automatically
+    // The toSignal() calls in the property declarations handle the subscriptions
   }
 
   applyFilter(event: Event) {
@@ -60,11 +99,12 @@ export class SelectBudgetPageComponent implements OnInit
     // this.filter$$.next(value);
   }
 
-  toogleFilter(value) {
-    // this.showFilter = value
+  toogleFilter(value: boolean) {
+    // REFACTORED: Use signal.set() instead of direct assignment
+    this.showFilter.set(value);
   }
 
-  openDialog(parent : Budget | false): void 
+  openDialog(parent: Budget | false): void 
   {
     const dialog = this._dialog.open(CreateBudgetModalComponent, {
       height: 'fit-content',
