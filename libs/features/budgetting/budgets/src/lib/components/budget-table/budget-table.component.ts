@@ -1,15 +1,10 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, computed, effect, inject, ChangeDetectionStrategy, signal, ChangeDetectorRef } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { Router } from '@angular/router';
-
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
-
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
-
 import { ShareBudgetModalComponent } from '../share-budget-modal/share-budget-modal.component';
 import { CreateBudgetModalComponent } from '../create-budget-modal/create-budget-modal.component';
 import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/child-budgets-modal.component';
@@ -18,74 +13,96 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
   selector: 'app-budget-table',
   templateUrl: './budget-table.component.html',
   styleUrls: ['./budget-table.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false
 })
 
 export class BudgetTableComponent {
 
-  private _sbS = new SubSink();
+  private _router$$ = inject(Router);
+  private _dialog = inject(MatDialog);
+  private _cdr = inject(ChangeDetectorRef);
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
-  @Input() canPromote = false;
+  private _budgets = signal<{overview: BudgetRecord[], budgets: any[]}>({ overview: [], budgets: [] });
+  
+  @Input() 
+  set budgets(value: {overview: BudgetRecord[], budgets: any[]}) {
+    this._budgets.set(value);
+    this._cdr.markForCheck();
+  }
+  get budgets() {
+    return this._budgets();
+  }
+
+  private _canPromote = signal(false);
+  @Input() 
+  set canPromote(value: boolean) {
+    this._canPromote.set(value);
+  }
+  get canPromote() {
+    return this._canPromote();
+  }
 
   @Output() doPromote: EventEmitter<void> = new EventEmitter();
 
-  dataSource = new MatTableDataSource();
+  dataSource = signal(new MatTableDataSource());
 
   displayedColumns: string[] = ['name', 'status', 'startYear', 'duration', 'actions'];
 
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild('sort', { static: true }) sort: MatSort;
 
-  overviewBudgets: BudgetRecord[] = [];
+  overviewBudgets = computed(() => this._budgets().overview);
+  budgetsArray = computed(() => this._budgets().budgets);
 
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
+  trackByBudgetId = (_index: number, budget: Budget): string => budget.id || `budget-${_index}`;
+  trackByOverviewId = (_index: number, record: BudgetRecord): string => record.budget?.id || `record-${_index}`;
 
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
+  constructor() {
+    effect(() => {
+      const budgetsData = this._budgets();
+      const currentDataSource = this.dataSource();
+      currentDataSource.data = budgetsData.budgets;
+      this.dataSource.set(currentDataSource);
+      this._cdr.markForCheck();
+    });
   }
 
-  /** 
- * Checks whether the user has access to a certain feature.
- * 
- * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
- */
   access(requested:any) 
   {  
     switch (requested) {
       case 'view':
       case 'clone':
-        return true; //budget.access.owner || budget.access.view || budget.access.edit;
+        return true;
       case 'edit':
-        return true; // (budget.access.owner || budget.access.edit) && budget.status !== BudgetStatus.InUse && budget.status !== BudgetStatus.InUse;
+        return true;
     }
     return false;
   }
 
   ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+    const currentDataSource = this.dataSource();
+    currentDataSource.paginator = this.paginator;
+    currentDataSource.sort = this.sort;
+    this.dataSource.set(currentDataSource);
   }
 
   filterAccountRecords(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    const currentDataSource = this.dataSource();
+    currentDataSource.filter = filterValue.trim().toLowerCase();
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
+    if (currentDataSource.paginator) {
+      currentDataSource.paginator.firstPage();
     }
+    this.dataSource.set(currentDataSource);
   }
 
   promote() {
-    if (this.canPromote)
+    if (this._canPromote())
       this.doPromote.emit();
   }
 
-  /** Open share screen to configure budget access. */
   openShareBudgetDialog(parent: Budget | false): void 
   {
     this._dialog.open(ShareBudgetModalComponent, {
@@ -95,7 +112,6 @@ export class BudgetTableComponent {
     });
   }
 
-  /** Open clone screen to clone and reconfigure budget. */
   openCloneBudgetDialog(parent: Budget | false): void {
     this._dialog.open(CreateBudgetModalComponent, {
       height: 'fit-content',
@@ -106,8 +122,9 @@ export class BudgetTableComponent {
 
   openChildBudgetDialog(parent : Budget): void 
   { 
-    let children: any = this.overviewBudgets.find((budget) => budget.budget.id === parent.id)!?.children;
-    children = children?.map((child) => child.budget)
+    const overview = this.overviewBudgets();
+    let children: any = overview.find((budget) => budget.budget.id === parent.id)!?.children;
+    children = children?.map((child) => child.budget);
     this._dialog.open(ChildBudgetsModalComponent, {
       height: 'fit-content',
       minWidth: '600px',
@@ -123,7 +140,7 @@ export class BudgetTableComponent {
 
   }
 
-  translateStatus(status: number) {
+  translateStatus(status: number): string {
     switch (status) {
       case 1:
         return 'BUDGET.STATUS.ACTIVE';
@@ -134,7 +151,19 @@ export class BudgetTableComponent {
       case -1:
         return 'BUDGET.STATUS.DELETED';
       default:
-        return '';
+        return 'BUDGET.STATUS.UNKNOWN';
     }
+  }
+
+  getActionAriaLabel(budget: Budget, action: string): string {
+    const budgetName = budget.name || 'Unnamed budget';
+    const actionLabels: Record<string, string> = {
+      'view': `View details for ${budgetName}`,
+      'edit': `Edit ${budgetName}`,
+      'clone': `Clone ${budgetName}`,
+      'delete': `Delete ${budgetName}`,
+      'share': `Share ${budgetName}`
+    };
+    return actionLabels[action] || `${action} ${budgetName}`;
   }
 }

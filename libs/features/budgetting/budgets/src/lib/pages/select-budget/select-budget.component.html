@@ -12,13 +12,19 @@
       </kujali-finance-search-header-card>
     </kujali-finance-toolbar>
 
-    <div *ngIf="showFilter" class="filter-section">
-      <!-- <kujali-invoices-filter (filterChanged)='fieldsFilter($event)'>
-			</kujali-invoices-filter> -->
-    </div>
+    @if (showFilter()) {
+      <div class="filter-section">
+      </div>
+    }
 
-    <div class="table-container">
-      <app-budget-table [budgets$]="allBudgets$"></app-budget-table>
+    <div class="table-container" [attr.aria-label]="'Budget list with ' + totalBudgetsCount() + ' budgets'">
+      @if (isLoading()) {
+        <div class="loading-indicator" role="status" aria-live="polite">
+          <span>Loading budgets...</span>
+        </div>
+      } @else {
+        <app-budget-table [budgets]="allBudgets()"></app-budget-table>
+      }
     </div>
   </div>
 </app-page>
