@@ -5,7 +5,7 @@ export interface ICommandHandler<TCommand> {
 }
 
 export class AddNoteToBudgetHandler implements ICommandHandler<AddNoteToBudgetCommand> {
-  constructor(private repository: any) {} // use 'any' for now
+  constructor(private repository: any) {} 
 
   async execute(command: AddNoteToBudgetCommand): Promise<void> {
     if (!command.budgetId || !command.content) {
