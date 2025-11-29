@@ -99,8 +99,57 @@ describe('AddNoteToBudgetCommand', () => {
       expect(command.noteContent).toBe('Note content');
       expect(command.authorId).toBe('user-456');
       expect(command.timestamp).toBeInstanceOf(Date);
-
     });
   });
 
+  describe('Edge Cases', () => {
+    it('should handle very long note content', () => {
+      const longContent = 'A'.repeat(1000);
+
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        longContent,
+        'user-456'
+      );
+
+      expect(command.noteContent).toBe(longContent);
+      expect(command.noteContent.length).toBe(1000);
+    });
+
+    it('should handle special characters in note content', () => {
+      const specialContent = '!@#$%^&*()_+-=[]{}|;:,.<>?/~`';
+
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        specialContent,
+        'user-456'
+      );
+
+      expect(command.noteContent).toBe(specialContent);
+    });
+
+    it('should handle unicode characters in note content', () => {
+      const unicodeContent = '你好世界 🌍 مرحبا';
+
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        unicodeContent,
+        'user-456'
+      );
+
+      expect(command.noteContent).toBe(unicodeContent);
+    });
+
+    it('should handle newlines and tabs in note content', () => {
+      const multilineContent = 'Line 1\nLine 2\tTabbed';
+
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        multilineContent,
+        'user-456'
+      );
+
+      expect(command.noteContent).toBe(multilineContent);
+    });
+  });
 });
