@@ -1,12 +1,13 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { Subject, BehaviorSubject, Observable } from 'rxjs';
+import { takeUntil, map } from 'rxjs/operators';
 
 import { cloneDeep as ___cloneDeep, flatMap as __flatMap } from 'lodash';
-import { Observable, combineLatest, map, tap } from 'rxjs';
 
 import { Logger } from '@iote/bricks-angular';
 
-import { Budget, BudgetRecord, BudgetStatus, OrgBudgetsOverview } from '@app/model/finance/planning/budgets';
+import { BudgetStatus, OrgBudgetsOverview, BudgetRecord, BudgetRecordWithEndYear } from '@app/model/finance/planning/budgets';
 
 import { BudgetsStore, OrgBudgetsStore } from '@app/state/finance/budgetting/budgets';
 
@@ -20,89 +21,133 @@ import { CreateBudgetModalComponent } from '../../components/create-budget-modal
               '../../components/budget-view-styles.scss'],
 })
 /** List of all active budgets on the system. */
-export class SelectBudgetPageComponent implements OnInit
-{
-  /** Overview which contains all budgets of an organisation */
-  overview$!: Observable<OrgBudgetsOverview>;
-  sharedBudgets$: Observable<any[]>;
+export class SelectBudgetPageComponent implements OnDestroy {
+  private _orgBudgets$$ = inject(OrgBudgetsStore);
+  private _budgets$$ = inject(BudgetsStore);
+  private _dialog = inject(MatDialog);
+  private _logger = inject(Logger);
+  private _destroy$ = new Subject<void>();
 
-  showFilter = false;
+  // State subjects/observables
+  private overview$ = new BehaviorSubject<OrgBudgetsOverview | null>(null);
+  private sharedBudgets$ = new BehaviorSubject<BudgetRecord[]>([]);
+  private showFilter$ = new BehaviorSubject<boolean>(false);
+  private updatingBudgetIdSource$ = new BehaviorSubject<string | null>(null);
+  private searchTerm$ = new BehaviorSubject<string>('');
 
-  // budgetsLoaded: boolean = false;
+  // Public observables
+  overview = this.overview$.asObservable();
+  sharedBudgets = this.sharedBudgets$.asObservable();
+  showFilter = this.showFilter$.asObservable();
+  updatingBudgetId = this.updatingBudgetIdSource$.asObservable();
+  searchTerm = this.searchTerm$.asObservable();
 
-  allBudgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  // Computed observables
+  allBudgets$: Observable<{ overview: BudgetRecord[], budgets: BudgetRecordWithEndYear[] }> = this.overview$.pipe(
+    map(overview => {
+      const sharedBudgets = this.sharedBudgets$.value;
+      if (!overview || !sharedBudgets) {
+        return { overview: [], budgets: [] };
+      }
 
-  constructor(private _orgBudgets$$: OrgBudgetsStore,
-              private _budgets$$: BudgetsStore,
-              private _dialog: MatDialog,
-              private _logger: Logger) 
-  { }
+      const flatOverview = __flatMap(overview);
+      const transformedBudgets = sharedBudgets.map((budget) => ({
+        ...budget,
+        endYear: budget.startYear + budget.duration - 1,
+      } as BudgetRecordWithEndYear));
 
-  ngOnInit() {
-    this.overview$ = this._orgBudgets$$.get();
-    this.sharedBudgets$ = this._budgets$$.get();
-
-    this.allBudgets$ = combineLatest([this.overview$, this._budgets$$.get()])
-                      .pipe(map(([overview, budgets]) => {return {overview: __flatMap(overview), budgets: __flatMap(budgets)}}),
-                            map((overview) => {
-                              const trBudgets = overview.budgets.map((budget: any) => {budget['endYear'] = budget.startYear + budget.duration - 1; return budget;})
-                              // this.budgetsLoaded = true;
-                              return {overview: overview.overview, budgets: trBudgets}
-                            }));
-  }
-
-  applyFilter(event: Event) {
-    const filterValue = (event.target as HTMLInputElement).value;
-    // this.dataSource.filter = filterValue.trim().toLowerCase();
-  }
-
-  fieldsFilter(value: (Invoice) => boolean) {    
-    // this.filter$$.next(value);
-  }
-
-  toogleFilter(value) {
-    // this.showFilter = value
-  }
-
-  openDialog(parent : Budget | false): void 
-  {
-    const dialog = this._dialog.open(CreateBudgetModalComponent, {
-      height: 'fit-content',
-      width: '600px',
-      data: parent != null ? parent : false
-    });
-
-    dialog.afterClosed().subscribe(() => {
-      // Dialog after action
+      return { overview: flatOverview, budgets: transformedBudgets };
     })
-  }
+  );
 
-  /** 
-   * @TODO - Review and fix
-   * Returns true if the budget can be activated */
-  canPromote(record: BudgetRecord) {
-    // Get's set on Budget Read from user privileges and budget status.
-    return (record.budget as any).canBeActivated;
-  }
+  // Filtered budgets based on search term
+  filteredBudgets$: Observable<BudgetRecordWithEndYear[]> = this.allBudgets$.pipe(
+    map(allBudgets => {
+      const searchTerm = this.searchTerm$.value.toLowerCase();
 
-  /** Activate budget -> Promote to be used in  */
-  setActive(record: BudgetRecord) 
-  {
-    const toSave = ___cloneDeep(record.budget);
+      if (!searchTerm) {
+        return allBudgets.budgets;
+      }
 
-    // Clean up budget record values.
-    delete (toSave as any).canBeActivated;
-    delete (toSave as any).access;
+      return allBudgets.budgets.filter((budget) =>
+        budget.name?.toLowerCase().includes(searchTerm) ||
+        budget.id.toLowerCase().includes(searchTerm)
+      );
+    })
+  );
 
-    // Set Active
-    toSave.status = BudgetStatus.InUse;
+  // Public observable for updating budget ID
+  updatingBudgetId$: Observable<string | null> = this.updatingBudgetIdSource$.asObservable();
 
-    (<any> record).updating = true;
-    // Fire update
-    this._budgets$$.update(toSave)
-      .subscribe(() => {
-        (<any> record).updating = false;
-        this._logger.log(() => `Updated Budget with id ${toSave.id}. Set as an active budget for this org.`) 
+  constructor() {
+    // Load organization budgets
+    this._orgBudgets$$
+      .get()
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: (data: OrgBudgetsOverview) => {
+          this.overview$.next(data);
+        },
+        error: (err: unknown) => {
+          const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+          this._logger.error(() => `Failed to load organization budgets: ${errorMsg}`);
+        }
       });
+
+    // Load shared budgets
+    this._budgets$$
+      .get()
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: (data: BudgetRecord[]) => {
+          this.sharedBudgets$.next(data || []);
+        },
+        error: (err: unknown) => {
+          const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+          this._logger.error(() => `Failed to load shared budgets: ${errorMsg}`);
+        }
+      });
+  }
+
+  ngOnDestroy(): void {
+    this._destroy$.next();
+    this._destroy$.complete();
+  }
+
+  setActive(record: BudgetRecordWithEndYear): void {
+    const toSave = ___cloneDeep(record.budget);
+    delete (toSave as Record<string, unknown>)['canBeActivated'];
+    delete (toSave as Record<string, unknown>)['access'];
+    toSave.status = BudgetStatus.InUse;
+    
+    this.updatingBudgetIdSource$.next(toSave.id);
+    this._budgets$$
+      .update(toSave)
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: () => {
+          this.updatingBudgetIdSource$.next(null);
+          this._logger.log(() => `Updated Budget with id ${toSave.id}...`);
+        },
+        error: (err: unknown) => {
+          this.updatingBudgetIdSource$.next(null);
+          const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+          this._logger.error(() => `Failed to update budget: ${errorMsg}`);
+        }
+      });
+  }
+
+  applyFilter(searchTerm: string): void {
+    this.searchTerm$.next(searchTerm);
+  }
+
+  toggleFilter(show: boolean): void {
+    this.showFilter$.next(show);
+  }
+
+  openDialog(isNew: boolean): void {
+    this._dialog.open(CreateBudgetModalComponent, {
+      data: { isNew }
+    });
   }
 }
