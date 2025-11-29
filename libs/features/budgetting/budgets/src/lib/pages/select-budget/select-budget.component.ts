@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 
 import { cloneDeep as ___cloneDeep, flatMap as __flatMap } from 'lodash';
@@ -18,37 +18,71 @@ import { CreateBudgetModalComponent } from '../../components/create-budget-modal
   templateUrl: './select-budget.component.html',
   styleUrls: ['./select-budget.component.scss', 
               '../../components/budget-view-styles.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 /** List of all active budgets on the system. */
-export class SelectBudgetPageComponent implements OnInit
+export class SelectBudgetPageComponent implements OnInit, OnDestroy
 {
-  /** Overview which contains all budgets of an organisation */
-  overview$!: Observable<OrgBudgetsOverview>;
-  sharedBudgets$: Observable<any[]>;
+  // Inject dependencies using inject() instead of constructor
+  private _orgBudgets$$ = inject(OrgBudgetsStore);
+  private _budgets$$ = inject(BudgetsStore);
+  private _dialog = inject(MatDialog);
+  private _logger = inject(Logger);
 
-  showFilter = false;
+  // Convert observables to signals
+  private _overviewSignal = signal<OrgBudgetsOverview | null>(null);
+  private _sharedBudgetsSignal = signal<any[]>([]);
 
-  // budgetsLoaded: boolean = false;
+  // Expose signals as computed for template
+  overview = computed(() => this._overviewSignal());
+  sharedBudgets = computed(() => this._sharedBudgetsSignal());
 
-  allBudgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  showFilter = signal(false);
 
-  constructor(private _orgBudgets$$: OrgBudgetsStore,
-              private _budgets$$: BudgetsStore,
-              private _dialog: MatDialog,
-              private _logger: Logger) 
-  { }
+  // Computed signal that combines overview and budgets
+  allBudgets = computed(() => {
+    const overview = this._overviewSignal();
+    const budgets = this._sharedBudgetsSignal();
+    
+    if (!overview || !budgets) {
+      return { overview: [], budgets: [] };
+    }
+
+    const flatOverview = __flatMap(overview);
+    const flatBudgets = __flatMap(budgets);
+    
+    const trBudgets = flatBudgets.map((budget: any) => {
+      budget['endYear'] = budget.startYear + budget.duration - 1;
+      return budget;
+    });
+
+    return { overview: flatOverview, budgets: trBudgets };
+  });
+
+  private _subs: { unsubscribe: () => void }[] = [];
+
+  constructor() {
+    // Subscribe to observables and update signals
+    // Note: In a real zoneless app, we'd use toSignal() from @angular/core/rxjs-interop
+    // For Angular 15 compatibility, we manually subscribe
+    const sub1 = this._orgBudgets$$.get().subscribe(overview => {
+      this._overviewSignal.set(overview);
+    });
+
+    const sub2 = this._budgets$$.get().subscribe(budgets => {
+      this._sharedBudgetsSignal.set(budgets);
+    });
+
+    this._subs = [sub1, sub2];
+  }
 
   ngOnInit() {
-    this.overview$ = this._orgBudgets$$.get();
-    this.sharedBudgets$ = this._budgets$$.get();
+    // Component initialization
+  }
 
-    this.allBudgets$ = combineLatest([this.overview$, this._budgets$$.get()])
-                      .pipe(map(([overview, budgets]) => {return {overview: __flatMap(overview), budgets: __flatMap(budgets)}}),
-                            map((overview) => {
-                              const trBudgets = overview.budgets.map((budget: any) => {budget['endYear'] = budget.startYear + budget.duration - 1; return budget;})
-                              // this.budgetsLoaded = true;
-                              return {overview: overview.overview, budgets: trBudgets}
-                            }));
+  ngOnDestroy() {
+    // Cleanup subscriptions
+    this._subs.forEach(sub => sub.unsubscribe());
   }
 
   applyFilter(event: Event) {
@@ -60,8 +94,8 @@ export class SelectBudgetPageComponent implements OnInit
     // this.filter$$.next(value);
   }
 
-  toogleFilter(value) {
-    // this.showFilter = value
+  toogleFilter(value: boolean) {
+    this.showFilter.set(value);
   }
 
   openDialog(parent : Budget | false): void 

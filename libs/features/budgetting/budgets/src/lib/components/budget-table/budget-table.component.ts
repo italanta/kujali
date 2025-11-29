@@ -1,12 +1,9 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, inject, signal, computed, ChangeDetectionStrategy, effect } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { Router } from '@angular/router';
-
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
 
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
 
@@ -18,17 +15,44 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
   selector: 'app-budget-table',
   templateUrl: './budget-table.component.html',
   styleUrls: ['./budget-table.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 
 export class BudgetTableComponent {
 
-  private _sbS = new SubSink();
+  // Inject dependencies using inject() instead of constructor
+  private _router$$ = inject(Router);
+  private _dialog = inject(MatDialog);
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
-  @Input() canPromote = false;
+  // Signal-based input
+  private _budgetsInput = signal<{overview: BudgetRecord[], budgets: any[]} | null>(null);
+  
+  @Input() 
+  set budgets(value: {overview: BudgetRecord[], budgets: any[]}) {
+    this._budgetsInput.set(value);
+  }
+  get budgets() {
+    return this._budgetsInput() ?? { overview: [], budgets: [] };
+  }
+
+  private _canPromoteSignal = signal(false);
+  
+  @Input() 
+  set canPromote(value: boolean) {
+    this._canPromoteSignal.set(value);
+  }
+  get canPromote() {
+    return this._canPromoteSignal();
+  }
 
   @Output() doPromote: EventEmitter<void> = new EventEmitter();
 
+  // Computed signals for data
+  overviewBudgets = computed(() => this._budgetsInput()?.overview ?? []);
+  
+  budgetsData = computed(() => this._budgetsInput()?.budgets ?? []);
+
+  // DataSource - updated reactively via effect
   dataSource = new MatTableDataSource();
 
   displayedColumns: string[] = ['name', 'status', 'startYear', 'duration', 'actions'];
@@ -36,17 +60,16 @@ export class BudgetTableComponent {
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild('sort', { static: true }) sort: MatSort;
 
-  overviewBudgets: BudgetRecord[] = [];
-
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
+  constructor() {
+    // Update dataSource when budgets signal changes
+    effect(() => {
+      const budgets = this.budgetsData();
+      this.dataSource.data = budgets;
+    });
+  }
 
   ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
+    // Initialization - signals handle reactivity automatically
   }
 
   /** 
@@ -81,7 +104,7 @@ export class BudgetTableComponent {
   }
 
   promote() {
-    if (this.canPromote)
+    if (this.canPromote())
       this.doPromote.emit();
   }
 
@@ -106,7 +129,8 @@ export class BudgetTableComponent {
 
   openChildBudgetDialog(parent : Budget): void 
   { 
-    let children: any = this.overviewBudgets.find((budget) => budget.budget.id === parent.id)!?.children;
+    const overview = this.overviewBudgets();
+    let children: any = overview.find((budget) => budget.budget.id === parent.id)!?.children;
     children = children?.map((child) => child.budget)
     this._dialog.open(ChildBudgetsModalComponent, {
       height: 'fit-content',
