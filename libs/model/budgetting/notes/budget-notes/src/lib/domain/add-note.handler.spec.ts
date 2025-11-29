@@ -105,4 +105,117 @@ describe('AddNoteToBudgetHandler', () => {
     });
   });
 
+    describe('Validation Errors', () => {
+    it('should return error when budgetId is empty', async () => {
+      // Arrange
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'Test note',
+        'user-456'
+      );
+      // Manually override the budgetId to test validation
+      (command as any).budgetId = '';
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Invalid budget ID');
+      expect(result.noteId).toBeUndefined();
+      expect(mockRepository.addNote).not.toHaveBeenCalled();
+    });
+
+    it('should return error when budgetId is only whitespace', async () => {
+      // Arrange
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'Test note',
+        'user-456'
+      );
+      (command as any).budgetId = '   ';
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Invalid budget ID');
+      expect(mockRepository.addNote).not.toHaveBeenCalled();
+    });
+
+    it('should return error when noteContent is empty', async () => {
+      // Arrange
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'Test note',
+        'user-456'
+      );
+      (command as any).noteContent = '';
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Note content cannot be empty');
+      expect(mockRepository.addNote).not.toHaveBeenCalled();
+    });
+
+    it('should return error when noteContent exceeds maximum length', async () => {
+      // Arrange
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'Test note',
+        'user-456'
+      );
+      (command as any).noteContent = 'A'.repeat(1001);
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(false);
+      expect(result.error).toBe(
+        'Note content exceeds maximum length of 1000 characters'
+      );
+      expect(mockRepository.addNote).not.toHaveBeenCalled();
+    });
+
+    it('should return error when authorId is empty', async () => {
+      // Arrange
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'Test note',
+        'user-456'
+      );
+      (command as any).authorId = '';
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Invalid author ID');
+      expect(mockRepository.addNote).not.toHaveBeenCalled();
+    });
+
+    it('should accept note content at exactly 1000 characters', async () => {
+      // Arrange
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'A'.repeat(1000),
+        'user-456'
+      );
+      mockRepository.addNote.mockResolvedValue('note-789');
+
+      // Act
+      const result = await handler.execute(command, mockContext);
+
+      // Assert
+      expect(result.success).toBe(true);
+      expect(mockRepository.addNote).toHaveBeenCalled();
+    });
+  });
+
 });
