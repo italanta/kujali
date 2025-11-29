@@ -50,45 +50,56 @@ describe('AddNoteToBudgetCommand', () => {
     });
 
     it('should throw error when budgetId is empty string', () => {
-      // Arrange & Act & Assert
       expect(() => {
         new AddNoteToBudgetCommand('', 'Note content', 'user-123');
       }).toThrow('Budget ID is required');
     });
 
     it('should throw error when budgetId is only whitespace', () => {
-      // Arrange & Act & Assert
       expect(() => {
         new AddNoteToBudgetCommand('   ', 'Note content', 'user-123');
       }).toThrow('Budget ID is required');
     });
 
     it('should throw error when noteContent is empty string', () => {
-      // Arrange & Act & Assert
       expect(() => {
         new AddNoteToBudgetCommand('budget-123', '', 'user-123');
       }).toThrow('Note content is required');
     });
 
     it('should throw error when noteContent is only whitespace', () => {
-      // Arrange & Act & Assert
       expect(() => {
         new AddNoteToBudgetCommand('budget-123', '   ', 'user-123');
       }).toThrow('Note content is required');
     });
 
     it('should throw error when authorId is empty string', () => {
-      // Arrange & Act & Assert
       expect(() => {
         new AddNoteToBudgetCommand('budget-123', 'Note content', '');
       }).toThrow('Author ID is required');
     });
 
     it('should throw error when authorId is only whitespace', () => {
-      // Arrange & Act & Assert
       expect(() => {
         new AddNoteToBudgetCommand('budget-123', 'Note content', '   ');
       }).toThrow('Author ID is required');
+    });
+  });
+
+  describe('Immutability', () => {
+    it('should have readonly properties defined by TypeScript', () => {
+      const command = new AddNoteToBudgetCommand(
+        'budget-123',
+        'Note content',
+        'user-456'
+      );
+
+      // TypeScript readonly is a compile-time check, so we verify the properties exist
+      expect(command.budgetId).toBe('budget-123');
+      expect(command.noteContent).toBe('Note content');
+      expect(command.authorId).toBe('user-456');
+      expect(command.timestamp).toBeInstanceOf(Date);
+
     });
   });
 
