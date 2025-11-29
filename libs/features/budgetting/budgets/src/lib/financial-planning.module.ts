@@ -15,22 +15,15 @@ import { BudgetsStateModule } from '@app/state/finance/budgetting/budgets';
 import { iTalPageModule } from '@app/elements/layout/page';
 import { PageHeadersModule } from '@app/elements/layout/page-headers';
 
-// import { TransactionTypeManagementModule } from '../transaction-type-management/transaction-type-management.module';
-// import { FinancialPlanExplorerModule } from '../financial-plan-explorer/financial-plan-explorer.module';
-
 import { CreateBudgetModalComponent } from './components/create-budget-modal/create-budget-modal.component';
 import { DisplayBudgetRecordComponent } from './components/display-budget-record/display-budget-record.component';
 import { ShareBudgetModalComponent } from './components/share-budget-modal/share-budget-modal.component';
-import { BudgetTableComponent } from './components/budget-table/budget-table.component';
-
 import { SelectBudgetPageComponent } from './pages/select-budget/select-budget.component';
 
 import { ChildBudgetsModalComponent } from './modals/child-budgets-modal/child-budgets-modal.component';
 
 import { BudgetRouter } from './budget-router';
-/**
- * Financial-Planning module. Contains financial planning creation and forecasting.
- */
+
 @NgModule({
   imports: [
     CommonModule,
@@ -54,7 +47,7 @@ import { BudgetRouter } from './budget-router';
     ShareBudgetModalComponent,
 
     SelectBudgetPageComponent,
-    BudgetTableComponent,
+    // REMOVED BudgetTableComponent: It is now standalone
     ChildBudgetsModalComponent,
   ],
 

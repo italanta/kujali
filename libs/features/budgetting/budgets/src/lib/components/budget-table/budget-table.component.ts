@@ -1,140 +1,141 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-import { MatTable, MatTableDataSource } from '@angular/material/table';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatDialog } from '@angular/material/dialog';
-import { MatSort } from '@angular/material/sort';
-import { Router } from '@angular/router';
+import {Component,ChangeDetectionStrategy,inject,computed,effect,} from '@angular/core';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { toSignal } from '@angular/core/rxjs-interop'; // For RxJS to Signal conversion
 
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
+import { cloneDeep as ___cloneDeep, flatMap as __flatMap } from 'lodash';
+import { Observable, combineLatest } from 'rxjs';
 
-import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
+import { Logger } from '@iote/bricks-angular';
 
-import { ShareBudgetModalComponent } from '../share-budget-modal/share-budget-modal.component';
-import { CreateBudgetModalComponent } from '../create-budget-modal/create-budget-modal.component';
-import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/child-budgets-modal.component';
+import {
+  Budget,
+  BudgetRecord,
+  BudgetStatus,
+  OrgBudgetsOverview,
+} from '@app/model/finance/planning/budgets';
+
+import {
+  BudgetsStore,
+  OrgBudgetsStore,
+} from '@app/state/finance/budgetting/budgets';
+
+import { CreateBudgetModalComponent } from '../../components/create-budget-modal/create-budget-modal.component';
+import { BudgetTableComponent } from '../../components/budget-table/budget-table.component'; // Import the standalone child
+
+// Add modules needed by the template:
+
+import { CommonModule } from '@angular/common';
+import { MultiLangModule } from '@ngfi/multi-lang';
 
 @Component({
-  selector: 'app-budget-table',
-  templateUrl: './budget-table.component.html',
-  styleUrls: ['./budget-table.component.scss'],
+  selector: 'app-select-budget',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush, // Zoneless Prep
+  templateUrl: './select-budget.component.html',
+  styleUrls: [
+    './select-budget.component.scss',
+    '../../components/budget-view-styles.scss',
+  ],
+  imports: [
+    CommonModule,
+    BudgetTableComponent,
+    CreateBudgetModalComponent,
+    MatDialogModule,
+    MatButtonModule,
+    MultiLangModule,
+    // Include all necessary modules/components used in the template (e.g., Kujali components)
+  ],
 })
+// Removed implements OnInit
+export class SelectBudgetPageComponent {
+  private _orgBudgets$$ = inject(OrgBudgetsStore);
+  private _budgets$$ = inject(BudgetsStore);
+  private _dialog = inject(MatDialog);
+  private _logger = inject(Logger);
 
-export class BudgetTableComponent {
+  // Original overview$ and sharedBudgets$ are now private sources for toSignal
+  private overviewSource$ = this._orgBudgets$$.get();
+  private sharedBudgetsSource$ = this._budgets$$.get();
 
-  private _sbS = new SubSink();
+  // 2. Convert Source Observables to Signals
+  overview = toSignal(this.overviewSource$);
+  sharedBudgets = toSignal(this.sharedBudgetsSource$, {
+    initialValue: [] as any[],
+  });
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
-  @Input() canPromote = false;
+  // 3. Convert combineLatest pipe into a computed signal (Declarative approach)
+  allBudgetsData = computed(() => {
+    const currentOverview = this.overview();
+    const currentBudgets = this.sharedBudgets();
 
-  @Output() doPromote: EventEmitter<void> = new EventEmitter();
-
-  dataSource = new MatTableDataSource();
-
-  displayedColumns: string[] = ['name', 'status', 'startYear', 'duration', 'actions'];
-
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild('sort', { static: true }) sort: MatSort;
-
-  overviewBudgets: BudgetRecord[] = [];
-
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
-
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
-  }
-
-  /** 
- * Checks whether the user has access to a certain feature.
- * 
- * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
- */
-  access(requested:any) 
-  {  
-    switch (requested) {
-      case 'view':
-      case 'clone':
-        return true; //budget.access.owner || budget.access.view || budget.access.edit;
-      case 'edit':
-        return true; // (budget.access.owner || budget.access.edit) && budget.status !== BudgetStatus.InUse && budget.status !== BudgetStatus.InUse;
+    if (!currentOverview || !currentBudgets || !currentOverview.length) {
+      return { overview: [], budgets: [] };
     }
-    return false;
-  }
 
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-  }
+    const overviewFlat = __flatMap(currentOverview);
+    const budgetsFlat = __flatMap(currentBudgets);
 
-  filterAccountRecords(event: Event) {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
-  }
-
-  promote() {
-    if (this.canPromote)
-      this.doPromote.emit();
-  }
-
-  /** Open share screen to configure budget access. */
-  openShareBudgetDialog(parent: Budget | false): void 
-  {
-    this._dialog.open(ShareBudgetModalComponent, {
-      panelClass: 'no-pad-dialog',
-      width: '600px',
-      data: parent != null ? parent : false
+    const trBudgets = budgetsFlat.map((budget: any) => {
+      budget['endYear'] = budget.startYear + budget.duration - 1;
+      return budget;
     });
+
+    return { overview: overviewFlat, budgets: trBudgets };
+  });
+
+  logBudgetEffect = effect(
+    () => {
+      const data = this.allBudgetsData();
+      // This demonstrates using effect() for side effects
+    },
+    { allowSignalWrites: true }
+  );
+
+  showFilter = false; //  ngOnInit() logic  moved to property initializers.
+
+  applyFilter(event: Event) {
+    const filterValue = (event.target as HTMLInputElement).value; // this.dataSource.filter = filterValue.trim().toLowerCase();
   }
 
-  /** Open clone screen to clone and reconfigure budget. */
-  openCloneBudgetDialog(parent: Budget | false): void {
-    this._dialog.open(CreateBudgetModalComponent, {
+  fieldsFilter(value: (any) => boolean) {
+  }
+
+  toogleFilter(value: any) {
+    this.showFilter = value;
+  }
+
+  openDialog(parent: Budget | false): void {
+    const dialog = this._dialog.open(CreateBudgetModalComponent, {
       height: 'fit-content',
       width: '600px',
-      data: parent != null ? parent : false
+      data: parent != null ? parent : false,
+    });
+
+    dialog.afterClosed().subscribe(() => {
+      // Dialog after action
     });
   }
+ 
 
-  openChildBudgetDialog(parent : Budget): void 
-  { 
-    let children: any = this.overviewBudgets.find((budget) => budget.budget.id === parent.id)!?.children;
-    children = children?.map((child) => child.budget)
-    this._dialog.open(ChildBudgetsModalComponent, {
-      height: 'fit-content',
-      minWidth: '600px',
-      data: {parent: parent, budgets: children}
+  canPromote(record: BudgetRecord) {
+    return (record.budget as any).canBeActivated;
+
+  setActive(record: BudgetRecord) {
+    const toSave = ___cloneDeep(record.budget);
+
+    delete (toSave as any).canBeActivated;
+    delete (toSave as any).access;
+
+    toSave.status = BudgetStatus.InUse;
+
+    (<any>record).updating = true;
+    this._budgets$$.update(toSave).subscribe(() => {
+      (<any>record).updating = false;
+      this._logger.log(
+        () =>
+          `Updated Budget with id ${toSave.id}. Set as an active budget for this org.`
+      );
     });
-  }
-
-  goToDetail(budgetId: string, action: string) {
-    this._router$$.navigate(['budgets', budgetId, action]).then(() => this._dialog.closeAll());
-  }
-
-  deleteBudget(budget: Budget) {
-
-  }
-
-  translateStatus(status: number) {
-    switch (status) {
-      case 1:
-        return 'BUDGET.STATUS.ACTIVE';
-      case 0:
-        return 'BUDGET.STATUS.DESIGN';
-      case 9:
-        return 'BUDGET.STATUS.NO-USE';
-      case -1:
-        return 'BUDGET.STATUS.DELETED';
-      default:
-        return '';
-    }
   }
 }
