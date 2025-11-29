@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild, OnChanges, SimpleChanges, AfterViewInit, Signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
@@ -15,10 +15,6 @@ import { ShareBudgetModalComponent } from '../share-budget-modal/share-budget-mo
 import { CreateBudgetModalComponent } from '../create-budget-modal/create-budget-modal.component';
 import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/child-budgets-modal.component';
 
-/**
- * Child component displaying a table of budgets.
- * Now accepts reactive Signal input from parent.
- */
 @Component({
   selector: 'app-budget-table',
   templateUrl: './budget-table.component.html',
@@ -36,11 +32,9 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
   ],
   standalone: true
 })
-export class BudgetTableComponent implements OnChanges, AfterViewInit {
-  // Input from parent as Signal
-  @Input() budgets!: Signal<{ overview: BudgetRecord[], budgets: any[] }>;
+export class BudgetTableComponent implements AfterViewInit {
+  @Input() budgets!: { overview: BudgetRecord[], budgets: any[] };
   @Input() canPromote = false;
-
   @Output() doPromote: EventEmitter<void> = new EventEmitter();
 
   dataSource = new MatTableDataSource();
@@ -52,40 +46,34 @@ export class BudgetTableComponent implements OnChanges, AfterViewInit {
 
   constructor(private _router$$: Router, private _dialog: MatDialog) {}
 
-  // Whenever parent signal changes, update table data
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['budgets'] && this.budgets) {
-      const current = this.budgets();
-      this.overviewBudgets = current.overview;
-      this.dataSource.data = current.budgets;
-    }
-  }
-
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
+    
+    // Update table data
+    if (this.budgets) {
+      this.overviewBudgets = this.budgets.overview;
+      this.dataSource.data = this.budgets.budgets;
+    }
   }
 
-  // Filter table based on search input
-  filterAccountRecords(event: Event) {
+  filterAccountRecords(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
     if (this.dataSource.paginator) this.dataSource.paginator.firstPage();
   }
 
-  // Emit promote event if allowed
-  // Check access for actions
   access(action: 'clone' | 'view' | 'edit'): boolean {
-    // Add your access control logic here
-    // For now, return true to allow all actions
     return true;
   }
 
-  promote() {
-    if (this.canPromote) this.doPromote.emit();
+  promote(): void {
+    if (this.canPromote) {
+      this.doPromote.emit();
+    }
   }
 
-  openShareBudgetDialog(parent: Budget | false) {
+  openShareBudgetDialog(parent: Budget | false): void {
     this._dialog.open(ShareBudgetModalComponent, {
       panelClass: 'no-pad-dialog',
       width: '600px',
@@ -93,7 +81,7 @@ export class BudgetTableComponent implements OnChanges, AfterViewInit {
     });
   }
 
-  openCloneBudgetDialog(parent: Budget | false) {
+  openCloneBudgetDialog(parent: Budget | false): void {
     this._dialog.open(CreateBudgetModalComponent, {
       height: 'fit-content',
       width: '600px',
@@ -101,7 +89,7 @@ export class BudgetTableComponent implements OnChanges, AfterViewInit {
     });
   }
 
-  openChildBudgetDialog(parent: Budget) {
+  openChildBudgetDialog(parent: Budget): void {
     const children = this.overviewBudgets.find(b => b.budget.id === parent.id)
       ?.children?.map(c => c.budget) ?? [];
 
@@ -112,12 +100,12 @@ export class BudgetTableComponent implements OnChanges, AfterViewInit {
     });
   }
 
-  goToDetail(budgetId: string, action: string) {
-    this._router$$.navigate(['budgets', budgetId, action]).then(() => this._dialog.closeAll());
+  goToDetail(budgetId: string, action: string): void {
+    this._router$$.navigate(['budgets', budgetId, action])
+      .then(() => this._dialog.closeAll());
   }
 
-  // Map numeric status to translation keys
-  translateStatus(status: number) {
+  translateStatus(status: number): string {
     switch (status) {
       case 1: return 'BUDGET.STATUS.ACTIVE';
       case 0: return 'BUDGET.STATUS.DESIGN';
