@@ -1,12 +1,9 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { Router } from '@angular/router';
-
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
 
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
 
@@ -14,64 +11,76 @@ import { ShareBudgetModalComponent } from '../share-budget-modal/share-budget-mo
 import { CreateBudgetModalComponent } from '../create-budget-modal/create-budget-modal.component';
 import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/child-budgets-modal.component';
 
+interface AllBudgets {
+  overview: BudgetRecord[];
+  budgets: any[];
+}
+
 @Component({
   selector: 'app-budget-table',
   templateUrl: './budget-table.component.html',
   styleUrls: ['./budget-table.component.scss'],
 })
-
 export class BudgetTableComponent {
+ 
+  private readonly _router$$ = inject(Router);
+  private readonly _dialog = inject(MatDialog);
 
-  private _sbS = new SubSink();
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
-  @Input() canPromote = false;
+  readonly budgets = input.required<AllBudgets>();
+  readonly canPromote = input<boolean>(false);
 
-  @Output() doPromote: EventEmitter<void> = new EventEmitter();
+  readonly doPromote = output<void>();
 
-  dataSource = new MatTableDataSource();
+  readonly paginator = viewChild<MatPaginator>(MatPaginator);
+  readonly sort = viewChild.required<MatSort>('sort');
 
-  displayedColumns: string[] = ['name', 'status', 'startYear', 'duration', 'actions'];
+  readonly dataSource = new MatTableDataSource<any>();
 
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild('sort', { static: true }) sort: MatSort;
+  readonly displayedColumns: string[] = ['name', 'status', 'startYear', 'duration', 'actions'];
 
-  overviewBudgets: BudgetRecord[] = [];
+  
+  readonly overviewBudgets = computed(() => this.budgets().overview);
 
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
+ 
+  readonly tableData = computed(() => this.budgets().budgets);
 
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
+  constructor() {
+   
+    effect(() => {
+      const data = this.tableData();
+      this.dataSource.data = data;
+    });
+
+ 
+    effect(() => {
+      const paginatorRef = this.paginator();
+      const sortRef = this.sort();
+      
+      if (paginatorRef && sortRef) {
+        this.dataSource.paginator = paginatorRef;
+        this.dataSource.sort = sortRef;
+      }
+    });
   }
 
   /** 
- * Checks whether the user has access to a certain feature.
- * 
- * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
- */
-  access(requested:any) 
-  {  
+   * 
+   * 
+   * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
+   */
+  access(requested: any): boolean {
     switch (requested) {
       case 'view':
       case 'clone':
-        return true; //budget.access.owner || budget.access.view || budget.access.edit;
+        return true; 
       case 'edit':
-        return true; // (budget.access.owner || budget.access.edit) && budget.status !== BudgetStatus.InUse && budget.status !== BudgetStatus.InUse;
+        return true; 
     }
     return false;
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-  }
-
-  filterAccountRecords(event: Event) {
+  filterAccountRecords(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
 
@@ -80,50 +89,50 @@ export class BudgetTableComponent {
     }
   }
 
-  promote() {
-    if (this.canPromote)
+  promote(): void {
+    if (this.canPromote()) {
       this.doPromote.emit();
+    }
   }
 
-  /** Open share screen to configure budget access. */
-  openShareBudgetDialog(parent: Budget | false): void 
-  {
+  openShareBudgetDialog(parent: Budget | false): void {
     this._dialog.open(ShareBudgetModalComponent, {
       panelClass: 'no-pad-dialog',
       width: '600px',
-      data: parent != null ? parent : false
+      data: parent !== false ? parent : false
     });
   }
 
-  /** Open clone screen to clone and reconfigure budget. */
   openCloneBudgetDialog(parent: Budget | false): void {
     this._dialog.open(CreateBudgetModalComponent, {
       height: 'fit-content',
       width: '600px',
-      data: parent != null ? parent : false
+      data: parent !== false ? parent : false
     });
   }
 
-  openChildBudgetDialog(parent : Budget): void 
-  { 
-    let children: any = this.overviewBudgets.find((budget) => budget.budget.id === parent.id)!?.children;
-    children = children?.map((child) => child.budget)
+  openChildBudgetDialog(parent: Budget): void {
+    const overview = this.overviewBudgets();
+    let children: any = overview.find((budget) => budget.budget.id === parent.id)?.children;
+    children = children?.map((child: any) => child.budget);
+    
     this._dialog.open(ChildBudgetsModalComponent, {
       height: 'fit-content',
       minWidth: '600px',
-      data: {parent: parent, budgets: children}
+      data: { parent: parent, budgets: children }
     });
   }
 
-  goToDetail(budgetId: string, action: string) {
-    this._router$$.navigate(['budgets', budgetId, action]).then(() => this._dialog.closeAll());
+  goToDetail(budgetId: string, action: string): void {
+    this._router$$.navigate(['budgets', budgetId, action])
+      .then(() => this._dialog.closeAll());
   }
 
-  deleteBudget(budget: Budget) {
-
+  deleteBudget(budget: Budget): void {
+    // Implementation needed
   }
 
-  translateStatus(status: number) {
+  translateStatus(status: number): string {
     switch (status) {
       case 1:
         return 'BUDGET.STATUS.ACTIVE';
