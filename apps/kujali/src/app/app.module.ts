@@ -41,10 +41,12 @@ import { RolesStateModule } from '@app/state/roles';
 import { FilesStateModule } from '@app/state/files';
 
 
-import { environment } from '../environments/environment';
+import { environment } from '../../environments/environment';
 
 import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app.routing.module';
+
+
 
 @NgModule({
   declarations: [AppComponent],
