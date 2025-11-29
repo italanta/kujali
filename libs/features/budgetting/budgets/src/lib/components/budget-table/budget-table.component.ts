@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, inject, input, effect, ChangeDetectionStrategy, Output, ViewChild } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
@@ -18,13 +18,15 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
   selector: 'app-budget-table',
   templateUrl: './budget-table.component.html',
   styleUrls: ['./budget-table.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 
 export class BudgetTableComponent {
 
-  private _sbS = new SubSink();
+  // private _sbS = new SubSink();
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  // @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
+  budgets = input<{overview: BudgetRecord[], budgets: any[]}>();
   @Input() canPromote = false;
 
   @Output() doPromote: EventEmitter<void> = new EventEmitter();
@@ -38,15 +40,23 @@ export class BudgetTableComponent {
 
   overviewBudgets: BudgetRecord[] = [];
 
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
+  private _router$$ = inject(Router);
+  private _dialog = inject(MatDialog);
+  // ) { }
 
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
+  // ngOnInit(): void {
+  //   this._sbS.sink = this.budgets$.pipe(tap((o) => {
+  //     this.overviewBudgets = o.overview;
+  //     this.dataSource.data = o.budgets;
+  //   })).subscribe();
+  // }
+
+  ngOnInit() {
+    effect(() => {
+      const budgetData = this.budgets();
+      this.overviewBudgets = budgetData.overview;
+      this.dataSource.data = budgetData.budgets;
+    })
   }
 
   /** 
