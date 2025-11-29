@@ -13,14 +13,21 @@
     "importHelpers": true,
     "target": "es2015",
     "module": "esnext",
-    "lib": ["es2017", "dom"],
+    "lib": [
+      "es2017",
+      "dom"
+    ],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "noImplicitAny": false,
     "strictPropertyInitialization": false,
-    "typeRoots": ["node_modules/@types"],
-    "types": ["node"],
+    "typeRoots": [
+      "node_modules/@types"
+    ],
+    "types": [
+      "node"
+    ],
     "paths": {
       "@app/elements/base/authorisation": [
         "libs/elements/base/authorisation/src/index.ts"
@@ -40,16 +47,24 @@
       "@app/elements/forms/validators": [
         "libs/elements/forms/validators/src/index.ts"
       ],
-      "@app/elements/layout/page": ["libs/elements/layout/page/src/index.ts"],
+      "@app/elements/layout/page": [
+        "libs/elements/layout/page/src/index.ts"
+      ],
       "@app/elements/layout/page-headers": [
         "libs/elements/layout/page-headers/src/index.ts"
       ],
       "@app/elements/layout/user-menu": [
         "libs/elements/layout/user-menu/src/index.ts"
       ],
-      "@app/elements/modals": ["libs/elements/modals/src/index.ts"],
-      "@app/features/activities": ["libs/features/activities/src/index.ts"],
-      "@app/features/auth/login": ["libs/features/auth/login/src/index.ts"],
+      "@app/elements/modals": [
+        "libs/elements/modals/src/index.ts"
+      ],
+      "@app/features/activities": [
+        "libs/features/activities/src/index.ts"
+      ],
+      "@app/features/auth/login": [
+        "libs/features/auth/login/src/index.ts"
+      ],
       "@app/features/budgetting/budget-explorer": [
         "libs/features/budgetting/budget-explorer/src/index.ts"
       ],
@@ -158,7 +173,9 @@
       "@app/features/finance/operations/payments": [
         "libs/features/finance/operations/payments/src/index.ts"
       ],
-      "@app/features/notes": ["libs/features/notes/src/index.ts"],
+      "@app/features/notes": [
+        "libs/features/notes/src/index.ts"
+      ],
       "@app/features/shared/components/modals": [
         "libs/features/shared/components/modals/src/index.ts"
       ],
@@ -168,7 +185,9 @@
       "@app/functions/api/finance/banking/shared": [
         "libs/functions/api/finance/banking/shared/src/index.ts"
       ],
-      "@app/functions/data/db": ["libs/functions/data/db/src/index.ts"],
+      "@app/functions/data/db": [
+        "libs/functions/data/db/src/index.ts"
+      ],
       "@app/functions/finance/budgeting": [
         "libs/functions/finance/budgeting/src/index.ts"
       ],
@@ -184,10 +203,18 @@
       "@app/functions/finance/manage/payments": [
         "libs/functions/finance/manage/payments/src/index.ts"
       ],
-      "@app/functions/pubsub": ["libs/functions/pubsub/src/index.ts"],
-      "@app/model/common/config": ["libs/model/common/config/src/index.ts"],
-      "@app/model/common/user": ["libs/model/common/user/src/index.ts"],
-      "@app/model/data/db": ["libs/model/data/db/src/index.ts"],
+      "@app/functions/pubsub": [
+        "libs/functions/pubsub/src/index.ts"
+      ],
+      "@app/model/common/config": [
+        "libs/model/common/config/src/index.ts"
+      ],
+      "@app/model/common/user": [
+        "libs/model/common/user/src/index.ts"
+      ],
+      "@app/model/data/db": [
+        "libs/model/data/db/src/index.ts"
+      ],
       "@app/model/finance/accounts/main": [
         "libs/model/finance/accounts/main/src/index.ts"
       ],
@@ -214,6 +241,9 @@
       ],
       "@app/model/finance/notes": [
         "libs/model/finance/notes/base/src/index.ts"
+      ],
+      "@app/model/budgetting/budget-notes": [
+        "libs/model/budgetting/budget-notes/src/index.ts"
       ],
       "@app/model/finance/operations/expenses": [
         "libs/model/finance/operations/expenses/src/index.ts"
@@ -254,22 +284,36 @@
       "@app/model/finance/planning/time": [
         "libs/model/finance/planning/time/src/index.ts"
       ],
-      "@app/model/organisation": ["libs/model/organisation/main/src/index.ts"],
-      "@app/model/roles": ["libs/model/roles/base/src/index.ts"],
-      "@app/model/tags": ["libs/model/tags/base/src/index.ts"],
+      "@app/model/organisation": [
+        "libs/model/organisation/main/src/index.ts"
+      ],
+      "@app/model/roles": [
+        "libs/model/roles/base/src/index.ts"
+      ],
+      "@app/model/tags": [
+        "libs/model/tags/base/src/index.ts"
+      ],
       "@app/private/state/organisation": [
         "libs/private/state/organisation/src/index.ts"
       ],
-      "@app/state/data/firebase": ["libs/state/data/firebase/src/index.ts"],
-      "@app/state/files": ["libs/state/files/base/src/index.ts"],
+      "@app/state/data/firebase": [
+        "libs/state/data/firebase/src/index.ts"
+      ],
+      "@app/state/files": [
+        "libs/state/files/base/src/index.ts"
+      ],
       "@app/state/finance/activities": [
         "libs/state/finance/activities/base/src/index.ts"
       ],
       "@app/state/finance/allocations": [
         "libs/state/finance/allocations/src/index.ts"
       ],
-      "@app/state/finance/banking": ["libs/state/finance/banking/src/index.ts"],
-      "@app/state/finance/base": ["libs/state/finance/base/src/index.ts"],
+      "@app/state/finance/banking": [
+        "libs/state/finance/banking/src/index.ts"
+      ],
+      "@app/state/finance/base": [
+        "libs/state/finance/base/src/index.ts"
+      ],
       "@app/state/finance/budgetting/budgets": [
         "libs/state/finance/budgetting/budgets/src/index.ts"
       ],
@@ -303,30 +347,67 @@
       "@app/state/finance/payments": [
         "libs/state/finance/payments/base/src/index.ts"
       ],
-      "@app/state/organisation": ["libs/state/organisation/main/src/index.ts"],
-      "@app/state/roles": ["libs/state/roles/base/src/index.ts"],
-      "@app/state/tags": ["libs/state/tags/base/src/index.ts"],
-      "@app/state/user": ["libs/state/user/src/index.ts"],
-      "@iote/bricks": ["libs/util/iote/bricks/src/index.ts"],
-      "@iote/bricks-angular": ["libs/util/iote/bricks-angular/src/index.ts"],
-      "@iote/cqrs": ["libs/util/iote/cqrs/src/index.ts"],
-      "@iote/exceptions": ["libs/util/iote/exceptions/src/index.ts"],
+      "@app/state/organisation": [
+        "libs/state/organisation/main/src/index.ts"
+      ],
+      "@app/state/roles": [
+        "libs/state/roles/base/src/index.ts"
+      ],
+      "@app/state/tags": [
+        "libs/state/tags/base/src/index.ts"
+      ],
+      "@app/state/user": [
+        "libs/state/user/src/index.ts"
+      ],
+      "@iote/bricks": [
+        "libs/util/iote/bricks/src/index.ts"
+      ],
+      "@iote/bricks-angular": [
+        "libs/util/iote/bricks-angular/src/index.ts"
+      ],
+      "@iote/cqrs": [
+        "libs/util/iote/cqrs/src/index.ts"
+      ],
+      "@iote/exceptions": [
+        "libs/util/iote/exceptions/src/index.ts"
+      ],
       "@iote/local-persistance": [
         "libs/util/iote/local-persistance/src/index.ts"
       ],
-      "@iote/state": ["libs/util/iote/state/src/index.ts"],
-      "@iote/time": ["libs/util/iote/time/src/index.ts"],
-      "@iote/ui-workflows": ["libs/util/iote/ui-workflows/src/index.ts"],
-      "@ngfi/admin-data": ["libs/util/ngfi/admin-data/src/index.ts"],
-      "@ngfi/angular": ["libs/util/ngfi/angular/src/index.ts"],
+      "@iote/state": [
+        "libs/util/iote/state/src/index.ts"
+      ],
+      "@iote/time": [
+        "libs/util/iote/time/src/index.ts"
+      ],
+      "@iote/ui-workflows": [
+        "libs/util/iote/ui-workflows/src/index.ts"
+      ],
+      "@ngfi/admin-data": [
+        "libs/util/ngfi/admin-data/src/index.ts"
+      ],
+      "@ngfi/angular": [
+        "libs/util/ngfi/angular/src/index.ts"
+      ],
       "@ngfi/firestore-qbuilder": [
         "libs/util/ngfi/firestore-qbuilder/src/index.ts"
       ],
-      "@ngfi/functions": ["libs/util/ngfi/functions/src/index.ts"],
-      "@ngfi/infinite-scroll": ["libs/util/ngfi/infinite-scroll/src/index.ts"],
-      "@ngfi/multi-lang": ["libs/util/ngfi/multi-lang/src/index.ts"],
-      "@ngfi/state": ["libs/util/ngfi/state/src/index.ts"]
+      "@ngfi/functions": [
+        "libs/util/ngfi/functions/src/index.ts"
+      ],
+      "@ngfi/infinite-scroll": [
+        "libs/util/ngfi/infinite-scroll/src/index.ts"
+      ],
+      "@ngfi/multi-lang": [
+        "libs/util/ngfi/multi-lang/src/index.ts"
+      ],
+      "@ngfi/state": [
+        "libs/util/ngfi/state/src/index.ts"
+      ]
     }
   },
-  "exclude": ["node_modules", "tmp"]
+  "exclude": [
+    "node_modules",
+    "tmp"
+  ]
 }
