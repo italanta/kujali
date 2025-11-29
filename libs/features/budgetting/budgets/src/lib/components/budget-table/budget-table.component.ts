@@ -1,13 +1,11 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, input, output, viewChild, inject, signal, computed, effect } from '@angular/core';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { Router } from '@angular/router';
 
-import { SubSink } from 'subsink';
-import { Observable, tap } from 'rxjs';
-
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Budget, BudgetRecord } from '@app/model/finance/planning/budgets';
 
 import { ShareBudgetModalComponent } from '../share-budget-modal/share-budget-modal.component';
@@ -19,75 +17,91 @@ import { ChildBudgetsModalComponent } from '../../modals/child-budgets-modal/chi
   templateUrl: './budget-table.component.html',
   styleUrls: ['./budget-table.component.scss'],
 })
-
 export class BudgetTableComponent {
+  // Use inject() instead of constructor DI
+  private _router$$ = inject(Router);
+  private _dialog = inject(MatDialog);
 
-  private _sbS = new SubSink();
+  // Use input() instead of @Input() - convert Observable to Signal
+  budgets$ = input.required<Observable<{overview: BudgetRecord[], budgets: any[]}>>();
+  canPromote = input<boolean>(false);
 
-  @Input() budgets$: Observable<{overview: BudgetRecord[], budgets: any[]}>;
-  @Input() canPromote = false;
+  // Use output() instead of @Output()
+  doPromote = output<void>();
 
-  @Output() doPromote: EventEmitter<void> = new EventEmitter();
+  // Convert the Observable to a Signal
+  budgetsData = toSignal(this.budgets$(), { initialValue: { overview: [], budgets: [] } });
 
-  dataSource = new MatTableDataSource();
+  // Create signals for the data
+  overviewBudgets = computed(() => this.budgetsData().overview);
+  tableBudgets = computed(() => this.budgetsData().budgets);
+
+  // DataSource as signal - will need special handling for MatTableDataSource
+  dataSource = signal(new MatTableDataSource<any>([]));
 
   displayedColumns: string[] = ['name', 'status', 'startYear', 'duration', 'actions'];
 
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild('sort', { static: true }) sort: MatSort;
+  // ViewChild as signals
+  paginator = viewChild(MatPaginator);
+  sort = viewChild(MatSort);
 
-  overviewBudgets: BudgetRecord[] = [];
+  // Effect to update dataSource when data changes
+  private dataEffect = effect(() => {
+    const budgets = this.tableBudgets();
+    const overview = this.overviewBudgets();
 
-  constructor(private _router$$: Router,
-              private _dialog: MatDialog,
-  ) { }
+    // Update the dataSource
+    const currentDataSource = this.dataSource();
+    currentDataSource.data = budgets;
+    this.dataSource.set(currentDataSource);
+  });
 
-  ngOnInit(): void {
-    this._sbS.sink = this.budgets$.pipe(tap((o) => {
-      this.overviewBudgets = o.overview;
-      this.dataSource.data = o.budgets;
-    })).subscribe();
-  }
+  // Effect to setup paginator and sort when available
+  private viewEffect = effect(() => {
+    const paginator = this.paginator();
+    const sort = this.sort();
+    const currentDataSource = this.dataSource();
 
-  /** 
- * Checks whether the user has access to a certain feature.
- * 
- * @TODO @IanOdhiambo9 - Please put proper access control architecture in place. 
- */
-  access(requested:any) 
-  {  
+    if (paginator) {
+      currentDataSource.paginator = paginator;
+    }
+    if (sort) {
+      currentDataSource.sort = sort;
+    }
+  });
+
+  /**
+   * Checks whether the user has access to a certain feature.
+   */
+  access(requested: any): boolean {
     switch (requested) {
       case 'view':
       case 'clone':
-        return true; //budget.access.owner || budget.access.view || budget.access.edit;
+        return true;
       case 'edit':
-        return true; // (budget.access.owner || budget.access.edit) && budget.status !== BudgetStatus.InUse && budget.status !== BudgetStatus.InUse;
+        return true;
     }
     return false;
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-  }
-
   filterAccountRecords(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    const currentDataSource = this.dataSource();
+    currentDataSource.filter = filterValue.trim().toLowerCase();
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
+    if (currentDataSource.paginator) {
+      currentDataSource.paginator.firstPage();
     }
   }
 
   promote() {
-    if (this.canPromote)
+    if (this.canPromote()) {
       this.doPromote.emit();
+    }
   }
 
   /** Open share screen to configure budget access. */
-  openShareBudgetDialog(parent: Budget | false): void 
-  {
+  openShareBudgetDialog(parent: Budget | false): void {
     this._dialog.open(ShareBudgetModalComponent, {
       panelClass: 'no-pad-dialog',
       width: '600px',
@@ -104,14 +118,14 @@ export class BudgetTableComponent {
     });
   }
 
-  openChildBudgetDialog(parent : Budget): void 
-  { 
-    let children: any = this.overviewBudgets.find((budget) => budget.budget.id === parent.id)!?.children;
-    children = children?.map((child) => child.budget)
+  openChildBudgetDialog(parent: Budget): void {
+    const children = this.overviewBudgets().find((budget) => budget.budget.id === parent.id)?.children;
+    const childBudgets = children?.map((child) => child.budget);
+
     this._dialog.open(ChildBudgetsModalComponent, {
       height: 'fit-content',
       minWidth: '600px',
-      data: {parent: parent, budgets: children}
+      data: { parent: parent, budgets: childBudgets }
     });
   }
 
@@ -120,10 +134,10 @@ export class BudgetTableComponent {
   }
 
   deleteBudget(budget: Budget) {
-
+    // Implementation for delete
   }
 
-  translateStatus(status: number) {
+  translateStatus(status: number): string {
     switch (status) {
       case 1:
         return 'BUDGET.STATUS.ACTIVE';
